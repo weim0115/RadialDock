@@ -1,0 +1,20 @@
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+*.tmp
+*.bak
+
+# Local application data and generated assets
+radialdock-config.json
+config/
+cache/
+icons/
+*.ico
+*.png
+*.jpg
+*.jpeg
+
+# Local test output
+self-test-result.json

@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RadialDock Launcher</title>
+  <style>
+    :root {
+      --panel: rgba(23, 26, 33, .96);
+      --line: rgba(255,255,255,.16);
+      --text: #eef2f6;
+      --muted: #9aa6b5;
+      --slice: #273041;
+      --slice-2: #303a4f;
+      font-family: "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      color: var(--text);
+    }
+    body {
+      opacity: 0;
+      transition: opacity .05s linear;
+    }
+    body.ready {
+      opacity: 1;
+    }
+    .wrap {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+    svg {
+      width: 600px;
+      height: 600px;
+      filter: drop-shadow(0 24px 42px rgba(0,0,0,.42));
+    }
+    .slice {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity .14s ease, transform .12s ease, filter .14s ease;
+      will-change: opacity, transform;
+    }
+    .slice:hover {
+      filter: brightness(1.15);
+    }
+    .slice.hovered,
+    .slice.dimmed.hovered {
+      opacity: 1;
+      filter: brightness(1.16);
+    }
+    .slice path {
+      stroke: rgba(0,0,0,.46);
+      stroke-width: 3;
+    }
+    .slice.hovered path {
+      stroke: rgba(255,255,255,.76);
+      stroke-width: 5;
+    }
+    body.cs-focus-outer .cs-inner {
+      opacity: .24;
+      filter: saturate(.65);
+    }
+    body.cs-focus-outer .cs-outer {
+      opacity: 1;
+      filter: brightness(1.08);
+    }
+    body.cs-focus-outer .cs-outer.hovered {
+      opacity: 1;
+      filter: brightness(1.22);
+    }
+    body.cs-focus-inner .cs-outer {
+      opacity: .34;
+      filter: saturate(.7);
+    }
+    .slice.dimmed {
+      opacity: .24;
+      filter: saturate(.75);
+    }
+    .slice.dimmed:hover {
+      opacity: .44;
+      filter: saturate(.9);
+    }
+    .slice.active path {
+      stroke: rgba(255,255,255,.55);
+      stroke-width: 4;
+    }
+    .slice.active.hovered path,
+    .cs-outer.hovered path {
+      stroke: rgba(255,255,255,.82);
+      stroke-width: 5;
+    }
+    .slice.unset {
+      opacity: .46;
+    }
+    text {
+      pointer-events: none;
+      fill: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      text-anchor: middle;
+      paint-order: stroke;
+      stroke: rgba(0,0,0,.35);
+      stroke-width: 3px;
+    }
+    .key {
+      fill: var(--muted);
+      font-size: 11px;
+      stroke-width: 0;
+    }
+    .circle-item {
+      cursor: pointer;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .circle-item circle {
+      stroke: rgba(0,0,0,.38);
+      stroke-width: 2;
+      transition: r .14s ease, fill .14s ease;
+    }
+    .circle-item:hover circle {
+      filter: brightness(1.15);
+    }
+    .circle-item.hovered circle {
+      filter: brightness(1.18);
+      stroke: rgba(255,255,255,.76);
+      stroke-width: 4;
+    }
+    .circle-item.dimmed circle {
+      opacity: .28;
+    }
+    .circle-item.dimmed:hover circle {
+      opacity: .5;
+    }
+    .circle-name {
+      pointer-events: none;
+      fill: var(--text);
+      font-size: 10px;
+      font-weight: 500;
+      text-anchor: middle;
+    }
+    image {
+      pointer-events: none;
+    }
+    .core circle {
+      fill: var(--panel);
+      stroke: var(--line);
+      stroke-width: 2;
+    }
+    body.animating.style-fade .slice,
+    body.animating.style-fade .core,
+    body.animating.style-fade .circle-item {
+      animation: fadeIn var(--anim-fade, .16s) ease-out both;
+    }
+    body.animating.style-radial .slice,
+    body.animating.style-radial .core,
+    body.animating.style-radial .circle-item {
+      animation: radialIn var(--anim-main, .2s) cubic-bezier(.2,.8,.2,1) both;
+    }
+    body.animating.style-slice .slice {
+      animation: sliceIn var(--anim-main, .2s) cubic-bezier(.2,.8,.2,1) both;
+      animation-delay: calc(var(--i, 0) * var(--anim-stagger, 22ms));
+    }
+    body.animating.style-slice .core {
+      animation: fadeIn var(--anim-core, .12s) ease-out both;
+    }
+    body.animating.style-slice .circle-item {
+      animation: sliceIn var(--anim-main, .2s) cubic-bezier(.2,.8,.2,1) both;
+      animation-delay: calc(var(--i, 0) * var(--anim-stagger, 22ms));
+    }
+    body.animating.style-dual .cs-inner {
+      animation: innerIn var(--anim-inner, .18s) cubic-bezier(.2,.8,.2,1) both;
+    }
+    body.animating.style-dual .cs-outer {
+      animation: outerIn var(--anim-outer, .22s) cubic-bezier(.2,.8,.2,1) both;
+      animation-delay: var(--anim-outer-delay, .04s);
+    }
+    body.animating.cs-focus-inner .cs-outer {
+      animation-name: outerDimIn;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes radialIn {
+      from { opacity: 0; transform: scale(.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes sliceIn {
+      from { opacity: 0; transform: scale(.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes innerIn {
+      from { opacity: 0; transform: scale(.86); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes outerIn {
+      from { opacity: 0; transform: scale(.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes outerDimIn {
+      from { opacity: 0; transform: scale(.92); }
+      to { opacity: .34; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap"><svg id="launcherSvg" viewBox="0 0 600 600"></svg></div>
+  <script>
+    const svg = document.getElementById("launcherSvg");
+    let lastPayload = null;
+    let csFocus = "inner";
+    let csSelected = 0;
+    let launchNotice = "";
+    let launchNoticeTimer = null;
+    let hoveredAction = null;
+    let hideTimer = null;
+    let animationTimer = null;
+
+    const fallback = {
+      opie: {
+        title: "\u5355\u73af\u83dc\u5355",
+        items: [["EX", "\u8d44\u6e90\u7ba1\u7406\u5668", "APP", "explorer.exe"], ["NT", "\u8bb0\u4e8b\u672c", "APP", "notepad.exe"]]
+      },
+      cs: {
+        title: "\u53cc\u73af\u83dc\u5355",
+        categories: [["WK", "\u5de5\u4f5c", "#3fb7ff"], ["DA", "\u65e5\u5e38", "#71e0a3"], ["SY", "\u7cfb\u7edf", "#f2b84b"], ["CR", "\u521b\u4f5c", "#f06f6f"]]
+      }
+    };
+
+    function polar(cx, cy, r, angle) {
+      const rad = (angle - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function arcPath(cx, cy, innerR, outerR, start, end) {
+      const gap = 1.5;
+      const s = start + gap;
+      const e = end - gap;
+      const p1 = polar(cx, cy, outerR, s);
+      const p2 = polar(cx, cy, outerR, e);
+      const p3 = polar(cx, cy, innerR, e);
+      const p4 = polar(cx, cy, innerR, s);
+      const large = e - s > 180 ? 1 : 0;
+      return `M ${p1.x} ${p1.y} A ${outerR} ${outerR} 0 ${large} 1 ${p2.x} ${p2.y} L ${p3.x} ${p3.y} A ${innerR} ${innerR} 0 ${large} 0 ${p4.x} ${p4.y} Z`;
+    }
+
+    function shiftColor(hex, amount) {
+      if (!/^#[0-9a-f]{6}$/i.test(String(hex || ""))) return hex;
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+      const b = Math.max(0, Math.min(255, (n & 255) + amount));
+      return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+    }
+
+    function displayName(value) {
+      const text = String(value ?? "").trim();
+      return !text || /^[?\uFF1F\uFFFD]+$/.test(text) || /^[?\uFF1F\uFFFD]+\s*ring$/i.test(text) ? "\u672a\u8bbe\u5b9a" : text;
+    }
+
+    function shortText(value, max = 8) {
+      const text = displayName(value);
+      return text.length > max ? text.slice(0, max) : text;
+    }
+
+    function actionData(item) {
+      if (!item) return { key: "", name: "\u672a\u8bbe\u5b9a", type: "", path: "", iconUrl: "" };
+      if (!Array.isArray(item)) return { ...item, name: displayName(item.name) };
+      return {
+        key: item[0] || "",
+        name: displayName(item[1]),
+        type: item[2] || "APP",
+        path: item[3] || "",
+        category: item[4] || "",
+        icon: item[5] || "",
+        iconUrl: item[6] || ""
+      };
+    }
+
+    function slice(start, end, innerR, outerR, item, color, options = {}) {
+      const mid = (start + end) / 2;
+      const configured = !!item.path || options.kind === "cs-category";
+      const isHovered = !!options.hovered || String(options.className || "").split(/\s+/).includes("hovered");
+      const visualInnerR = isHovered ? Math.max(24, innerR - 5) : innerR;
+      const visualOuterR = isHovered ? outerR + 12 : outerR;
+      const labelR = (visualInnerR + visualOuterR) / 2 + (isHovered ? 2 : 0);
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", `slice ${configured ? "configured" : "unset"}${options.className ? ` ${options.className}` : ""}`);
+      g.style.setProperty("--i", String(options.index || 0));
+      g.dataset.visualInnerR = String(visualInnerR);
+      g.dataset.visualOuterR = String(visualOuterR);
+      Object.entries(options.dataset || {}).forEach(([name, value]) => {
+        g.dataset[name] = value == null ? "" : String(value);
+      });
+      g.appInfo = item;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", arcPath(300, 300, visualInnerR, visualOuterR, start, end));
+      path.setAttribute("fill", color);
+      g.appendChild(path);
+
+      const lp = polar(300, 300, labelR, mid);
+      if (item.iconUrl) {
+        const image = document.createElementNS("http://www.w3.org/2000/svg", "image");
+        image.setAttribute("href", item.iconUrl);
+        image.setAttribute("x", lp.x - 15);
+        image.setAttribute("y", lp.y - 24);
+        image.setAttribute("width", "30");
+        image.setAttribute("height", "30");
+        g.appendChild(image);
+      }
+
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", lp.x);
+      t.setAttribute("y", lp.y + (item.iconUrl ? 22 : 4));
+      t.textContent = shortText(displayName(item.name));
+      g.appendChild(t);
+      return g;
+    }
+
+    function center(title, sub) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "core");
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", "300");
+      c.setAttribute("cy", "300");
+      c.setAttribute("r", "74");
+      g.appendChild(c);
+
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", "300");
+      t.setAttribute("y", "296");
+      t.textContent = shortText(title, 10);
+      g.appendChild(t);
+
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      s.setAttribute("x", "300");
+      s.setAttribute("y", "320");
+      s.setAttribute("class", "key");
+      s.textContent = sub || "";
+      g.appendChild(s);
+      return g;
+    }
+
+    function notice(text) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", "300");
+      t.setAttribute("y", "566");
+      t.setAttribute("class", "key");
+      t.style.fill = "#ffb4b4";
+      t.textContent = shortText(text, 34);
+      return t;
+    }
+
+    function renderCircle(cx, cy, r, item, color, options = {}) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "circle-item" + (options.className ? " " + options.className : ""));
+      g.appInfo = item;
+      Object.entries(options.dataset || {}).forEach(function(kv) {
+        g.dataset[kv[0]] = kv[1] == null ? "" : String(kv[1]);
+      });
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", cx);
+      c.setAttribute("cy", cy);
+      c.setAttribute("r", r);
+      c.setAttribute("fill", color);
+      g.appendChild(c);
+      if (item.iconUrl) {
+        const img = document.createElementNS("http://www.w3.org/2000/svg", "image");
+        img.setAttribute("href", item.iconUrl);
+        img.setAttribute("x", cx - 18);
+        img.setAttribute("y", cy - 18);
+        img.setAttribute("width", "36");
+        img.setAttribute("height", "36");
+        g.appendChild(img);
+      }
+      const nm = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      nm.setAttribute("class", "circle-name");
+      nm.setAttribute("x", cx);
+      nm.setAttribute("y", cy + r + 14);
+      nm.textContent = shortText(displayName(item.name));
+      g.appendChild(nm);
+      return g;
+    }
+    function showLaunchNotice(text) {
+      launchNotice = text;
+      window.clearTimeout(launchNoticeTimer);
+      render(lastPayload || { mode: "opie" }, { animate: false });
+      launchNoticeTimer = window.setTimeout(() => {
+        launchNotice = "";
+        render(lastPayload || { mode: "opie" }, { animate: false });
+      }, 1800);
+    }
+
+    function configuredOpie(config, ringIndex) {
+      const index = Number.isInteger(ringIndex) ? ringIndex : Number(config?.selectedRing || 0);
+      const ring = config?.rings?.[index];
+      const max = Math.max(1, Math.min(10, Number(config?.maxPerPage || 8)));
+      const actions = ring?.actions?.slice(0, max) || fallback.opie.items;
+      const singleRingStyle = config?.singleRingStyle || "slice";
+      return {
+        title: displayName(ring?.name) || fallback.opie.title,
+        hotkey: ring?.hotkey || config?.globalHotkey || "Ctrl + Alt + Space",
+        singleRingStyle,
+        items: actions.map(actionData)
+      };
+    }
+
+    function configuredCs(config, selectedIndex) {
+      const cs = config?.cs || {};
+      const innerMax = Math.max(3, Math.min(8, Number(cs.innerLimit || 4)));
+      const outerMax = Math.max(4, Math.min(16, Number(cs.outerLimit || 8)));
+      const categories = Array.from({ length: innerMax }, (_, i) => cs.categories?.[i] || null);
+      const index = Math.max(0, Math.min(innerMax - 1, Number.isInteger(selectedIndex) ? selectedIndex : Number(cs.selected || 0)));
+      const selected = categories[index] || categories.find(Boolean) || null;
+      return {
+        title: displayName(selected?.name) || fallback.cs.title,
+        hotkey: cs.hotkey || "Ctrl + Space",
+        selectedIndex: index,
+        categories: categories.map((cat, i) => ({
+          key: cat?.key || fallback.cs.categories[i]?.[0] || "",
+          name: displayName(cat?.name),
+          color: cat?.color || fallback.cs.categories[i]?.[2] || "var(--slice)",
+          iconUrl: cat?.iconUrl || "",
+          configured: !!cat
+        })),
+        apps: Array.from({ length: outerMax }, (_, i) => actionData(selected?.actions?.[i]))
+      };
+    }
+
+    function applyDisplayStyle(config) {
+      document.body.classList.remove("style-instant", "style-fade", "style-radial", "style-slice", "style-dual");
+      document.body.classList.add(`style-${config?.displayStyle || "instant"}`);
+      if (config?.accent) document.documentElement.style.setProperty("--accent", config.accent);
+      if (config?.sliceColor) {
+        document.documentElement.style.setProperty("--slice", config.sliceColor);
+        document.documentElement.style.setProperty("--slice-2", shiftColor(config.sliceColor, 18));
+      }
+      const speed = Math.max(50, Math.min(200, Number(config?.animationSpeed || 100)));
+      const scale = 100 / speed;
+      document.documentElement.style.setProperty("--anim-fade", `${(160 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-main", `${(200 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-core", `${(120 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-inner", `${(180 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-outer", `${(220 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-outer-delay", `${(40 * scale).toFixed(0)}ms`);
+      document.documentElement.style.setProperty("--anim-stagger", `${Math.max(8, Math.round(22 * scale))}ms`);
+      window.__animationDurationMs = Math.max(160, Math.round(520 * scale));
+    }
+
+    function restartAnimations() {
+      window.clearTimeout(animationTimer);
+      document.body.classList.remove("animating");
+      void document.body.offsetWidth;
+      document.body.classList.add("animating");
+      animationTimer = window.setTimeout(() => {
+        document.body.classList.remove("animating");
+      }, window.__animationDurationMs || 520);
+    }
+
+    function applyFocusState() {
+      document.body.classList.toggle("cs-focus-inner", csFocus === "inner");
+      document.body.classList.toggle("cs-focus-outer", csFocus === "outer");
+    }
+
+    function isHoldMode() {
+      return (lastPayload?.config?.triggerMode || "click") === "hold";
+    }
+
+    function executeAction(item) {
+      if (!item?.path) return;
+      window.radialDock?.launchApp?.(item).then((result) => {
+        if (result && result.ok === false) showLaunchNotice(result.error || "应用启动失败");
+      });
+    }
+
+    function render(payload, options = {}) {
+      const animate = options.animate !== false;
+      const mode = typeof payload === "string" ? payload : payload?.mode || "opie";
+      const config = typeof payload === "object" ? payload.config : null;
+      const freshShow = typeof payload === "object" && payload.at && payload.at !== lastPayload?.at;
+      if (freshShow) document.body.classList.remove("ready");
+      lastPayload = typeof payload === "object" ? payload : { mode };
+      applyDisplayStyle(config);
+      applyFocusState();
+      svg.innerHTML = "";
+
+      if (mode === "cs") {
+        const data = configuredCs(config, csSelected);
+        const catStep = 360 / data.categories.length;
+        const appStep = 360 / data.apps.length;
+
+        data.categories.forEach((cat, i) => {
+          const classes = [
+            "cs-inner",
+            csFocus === "outer" ? "dimmed" : "",
+            i === data.selectedIndex ? "active" : "",
+            hoveredAction?.kind === "cs-category" && hoveredAction.index === i ? "hovered" : "",
+            cat.configured ? "" : "unset"
+          ].filter(Boolean).join(" ");
+          svg.appendChild(slice(i * catStep, (i + 1) * catStep, 74, 146, cat, cat.color, {
+            index: i,
+            kind: "cs-category",
+            className: classes,
+            dataset: { kind: "cs-category", index: i }
+          }));
+        });
+
+        data.apps.forEach((app, i) => {
+          svg.appendChild(slice(i * appStep, (i + 1) * appStep, 174, 270, app, i % 2 ? "var(--slice-2)" : "var(--slice)", {
+            index: i,
+            className: `cs-outer${csFocus === "inner" ? " dimmed" : ""}${hoveredAction?.kind === "cs-app" && hoveredAction.index === i ? " hovered" : ""}`,
+            dataset: { kind: "cs-app", index: i, path: app.path, type: app.type }
+          }));
+        });
+
+        svg.appendChild(center(data.title, data.hotkey));
+        if (launchNotice) svg.appendChild(notice(launchNotice));
+        if (animate) restartAnimations();
+        document.body.classList.add("ready");
+        return;
+      }
+
+      const data = configuredOpie(config, payload?.ringIndex);
+      if (data.singleRingStyle === "circle") {
+        const itemsLen = data.items.length;
+        data.items.forEach((app, i) => {
+          const angle = i * 360 / itemsLen;
+          const p = polar(300, 300, 170, angle);
+          svg.appendChild(renderCircle(p.x, p.y, 28, app, i % 2 ? "var(--slice-2)" : "var(--slice)", {
+            index: i,
+            className: hoveredAction?.kind === "opie-app" && hoveredAction.index === i ? "hovered" : "",
+            dataset: { kind: "opie-app", index: i, path: app.path, type: app.type }
+          }));
+        });
+      } else {
+      const step = 360 / data.items.length;
+      data.items.forEach((app, i) => {
+        svg.appendChild(slice(i * step, (i + 1) * step, 94, 250, app, i % 2 ? "var(--slice-2)" : "var(--slice)", {
+          index: i,
+          className: hoveredAction?.kind === "opie-app" && hoveredAction.index === i ? "hovered" : "",
+          dataset: { kind: "opie-app", index: i, path: app.path, type: app.type }
+        }));
+      });
+      }
+      svg.appendChild(center(data.title, data.hotkey));
+      if (launchNotice) svg.appendChild(notice(launchNotice));
+      if (animate) restartAnimations();
+      document.body.classList.add("ready");
+    }
+
+    function eventNode(event) {
+      return event.target.closest?.(".slice") || event.target.closest?.(".circle-item");
+    }
+
+    function updateHover(node) {
+      if (!node) {
+        hoveredAction = null;
+        return false;
+      }
+      const kind = node.dataset.kind;
+      const index = Number(node.dataset.index || 0);
+      const changed = hoveredAction?.kind !== kind || hoveredAction?.index !== index;
+      if (kind === "cs-category") {
+        hoveredAction = { kind, index, item: node.appInfo };
+        csSelected = index;
+        const focusChanged = csFocus !== "outer";
+        csFocus = "outer";
+        return changed || focusChanged;
+      }
+      if (kind === "cs-app" || kind === "opie-app") {
+        hoveredAction = { kind, index, item: node.appInfo };
+        if (kind === "cs-app") csFocus = "outer";
+        return changed;
+      }
+      return false;
+    }
+
+    function executeHovered() {
+      if (hoveredAction?.kind === "cs-app" || hoveredAction?.kind === "opie-app") {
+        window.__lastReleasedActionName = hoveredAction.item?.name || "";
+        executeAction(hoveredAction.item);
+      } else {
+        window.__lastReleasedActionName = "";
+        window.radialDock?.hideLauncher?.();
+      }
+    }
+
+    function updateLeaveState(event) {
+      const rect = svg.getBoundingClientRect();
+      const dx = event.clientX - (rect.left + rect.width / 2);
+      const dy = event.clientY - (rect.top + rect.height / 2);
+      if (Math.sqrt(dx * dx + dy * dy) > 305) {
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(() => window.radialDock?.hideLauncher?.(), 360);
+      } else {
+        window.clearTimeout(hideTimer);
+      }
+    }
+
+    function updateCenterReset(event) {
+      if (lastPayload?.mode !== "cs") return false;
+      const rect = svg.getBoundingClientRect();
+      const dx = event.clientX - (rect.left + rect.width / 2);
+      const dy = event.clientY - (rect.top + rect.height / 2);
+      if (Math.sqrt(dx * dx + dy * dy) > 76) return false;
+      const changed = csFocus !== "inner" || hoveredAction !== null;
+      csFocus = "inner";
+      hoveredAction = null;
+      return changed;
+    }
+
+    function actionFromPoint(point) {
+      if (!lastPayload?.config) return null;
+      const mode = lastPayload.mode || "opie";
+      const x = point.x * 600 / point.width;
+      const y = point.y * 600 / point.height;
+      const dx = x - 300;
+      const dy = y - 300;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 450) % 360;
+      if (mode === "cs") {
+        const data = configuredCs(lastPayload.config, csSelected);
+        if (distance <= 76) return { kind: "center" };
+        if (distance >= 74 && distance <= 158) {
+          const index = Math.min(data.categories.length - 1, Math.floor(angle / (360 / data.categories.length)));
+          return { kind: "cs-category", index, item: data.categories[index] };
+        }
+        if (distance >= 160 && distance <= 292) {
+          const index = Math.min(data.apps.length - 1, Math.floor(angle / (360 / data.apps.length)));
+          return { kind: "cs-app", index, item: data.apps[index] };
+        }
+        return null;
+      }
+      const data = configuredOpie(lastPayload.config, lastPayload.ringIndex);
+      const inner = data.singleRingStyle === "circle" ? 120 : 86;
+      const outer = data.singleRingStyle === "circle" ? 230 : 270;
+      if (distance < inner || distance > outer) return null;
+      const index = Math.min(data.items.length - 1, Math.floor(angle / (360 / data.items.length)));
+      return { kind: "opie-app", index, item: data.items[index] };
+    }
+
+    function updateHoverFromAction(action) {
+      if (!action) return false;
+      if (action.kind === "center") {
+        const changed = csFocus !== "inner" || hoveredAction !== null;
+        csFocus = "inner";
+        hoveredAction = null;
+        return changed;
+      }
+      const changed = hoveredAction?.kind !== action.kind || hoveredAction?.index !== action.index;
+      hoveredAction = action;
+      if (action.kind === "cs-category") {
+        const focusChanged = csFocus !== "outer";
+        csSelected = action.index;
+        csFocus = "outer";
+        return changed || focusChanged;
+      }
+      if (action.kind === "cs-app") csFocus = "outer";
+      return changed;
+    }
+
+    svg.addEventListener("pointerover", (event) => {
+      if (updateHover(eventNode(event))) render(lastPayload || { mode: "cs" }, { animate: false });
+    });
+
+    svg.addEventListener("pointermove", (event) => {
+      updateLeaveState(event);
+      if (updateCenterReset(event)) {
+        render(lastPayload || { mode: "cs" }, { animate: false });
+        return;
+      }
+      if (updateHover(eventNode(event))) render(lastPayload || { mode: "cs" }, { animate: false });
+    });
+
+    svg.addEventListener("pointerleave", () => {
+      window.clearTimeout(hideTimer);
+      hideTimer = window.setTimeout(() => window.radialDock?.hideLauncher?.(), 360);
+    });
+
+    svg.addEventListener("pointerdown", (event) => {
+      const node = eventNode(event);
+      if (!node) return;
+      updateHover(node);
+      if ((node.dataset.kind === "cs-app" || node.dataset.kind === "opie-app") && isHoldMode()) return;
+      if (node.dataset.kind === "cs-app" || node.dataset.kind === "opie-app") {
+        if (node.appInfo?.path) {
+          window.radialDock?.launchApp?.(node.appInfo).then((result) => {
+            if (result && result.ok === false) showLaunchNotice(result.error || "应用启动失败");
+          });
+        }
+        return;
+      }
+      if (node.dataset.kind !== "cs-category") return;
+      csSelected = Number(node.dataset.index || 0);
+      csFocus = "outer";
+      render(lastPayload || { mode: "cs" }, { animate: false });
+    });
+
+    window.radialDock?.onLauncherShow?.((payload) => {
+      if (payload?.mode === "cs") {
+        csFocus = "inner";
+        csSelected = Number(payload.config?.cs?.selected || 0);
+      }
+      launchNotice = "";
+      hoveredAction = null;
+      window.clearTimeout(hideTimer);
+      render(payload, { animate: true });
+    });
+
+    window.radialDock?.onLauncherRelease?.(() => {
+      if (isHoldMode()) executeHovered();
+    });
+
+    window.radialDock?.onLauncherPointer?.((point) => {
+      const action = actionFromPoint(point);
+      if (updateHoverFromAction(action)) render(lastPayload || { mode: "cs" }, { animate: false });
+    });
+
+  </script>
+</body>
+</html>

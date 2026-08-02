@@ -1,0 +1,15 @@
+{
+  "name": "radialdock-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "self-test": "electron . --self-test",
+    "status": "node scripts/status.js"
+  },
+  "devDependencies": {
+    "electron": "^37.2.3"
+  }
+}
