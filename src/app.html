@@ -1,0 +1,2517 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RadialDock</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101217;
+      --panel: #171a21;
+      --panel-2: #1f2430;
+      --line: #2a3140;
+      --text: #eef2f6;
+      --muted: #9aa6b5;
+      --accent: #3fb7ff;
+      --accent-2: #71e0a3;
+      --warn: #f2b84b;
+      --slice: #273041;
+      --slice-2: #303a4f;
+      --shadow: 0 24px 80px rgba(0, 0, 0, .35);
+      --radius: 8px;
+      font-family: Inter, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    body.light {
+      color-scheme: light;
+      --bg: #f4f6f9;
+      --panel: #ffffff;
+      --panel-2: #eef2f7;
+      --line: #d7dde7;
+      --text: #18202b;
+      --muted: #657386;
+      --slice: #dfe8f4;
+      --slice-2: #ccd9e8;
+      --shadow: 0 24px 80px rgba(35, 48, 70, .16);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(120deg, rgba(63,183,255,.14), transparent 36%),
+        linear-gradient(240deg, rgba(113,224,163,.10), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      letter-spacing: 0;
+      overflow: hidden;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 360px minmax(420px, 1fr) 340px;
+      height: 100vh;
+    }
+
+    .sidebar,
+    .props {
+      background: rgba(23, 26, 33, .88);
+      border-color: var(--line);
+      backdrop-filter: blur(18px);
+      overflow: auto;
+    }
+
+    body.light .sidebar,
+    body.light .props {
+      background: rgba(255, 255, 255, .86);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--line);
+      padding: 18px 14px;
+    }
+
+    .props {
+      border-left: 1px solid var(--line);
+      padding: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      margin-bottom: 18px;
+    }
+
+    .mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 50% 50%, var(--panel) 0 29%, transparent 30%),
+        conic-gradient(var(--accent), var(--accent-2), #f06f6f, var(--warn), var(--accent));
+      box-shadow: 0 0 0 1px var(--line);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.15;
+      font-weight: 750;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .section-title {
+      margin: 20px 8px 8px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .nav-item,
+    .ring-item {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      padding: 7px 9px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ring-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 122px 38px;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .hotkey-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 144px;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .side-field {
+      display: grid;
+      gap: 6px;
+      margin: 8px 0 12px;
+      padding: 0 2px;
+    }
+
+    .side-field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .side-input,
+    .side-select {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      padding: 0 9px;
+      outline: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hotkey-capture {
+      cursor: pointer;
+      text-align: center;
+      user-select: none;
+    }
+
+    .hotkey-capture.capturing {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 64%, var(--line));
+      background: color-mix(in srgb, var(--accent) 14%, var(--panel-2));
+    }
+
+    .ring-hotkey-inline {
+      min-width: 0;
+    }
+
+    .ring-name-inline {
+      width: 100%;
+      height: 20px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      padding: 0;
+      outline: 0;
+      font-size: 14px;
+      font-weight: 650;
+      min-width: 0;
+    }
+
+    .ring-name-inline:focus {
+      background: var(--panel-2);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 58%, var(--line));
+      padding: 0 6px;
+    }
+
+    .scan-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 2px 12px;
+    }
+
+    .scan-status {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .delete-ring {
+      width: 38px;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .delete-ring:hover {
+      color: #ff8f8f;
+      border-color: #9b4a4a;
+      background: color-mix(in srgb, #ff6f6f 14%, var(--panel));
+    }
+
+    .delete-ring:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    .nav-item:hover,
+    .ring-item:hover {
+      background: var(--panel-2);
+    }
+
+    .nav-item.active,
+    .ring-item.active {
+      border-color: color-mix(in srgb, var(--accent) 54%, transparent);
+      background: color-mix(in srgb, var(--accent) 15%, var(--panel));
+    }
+
+    .ico {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 800;
+      overflow: hidden;
+    }
+
+    .name {
+      font-size: 14px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      color: var(--muted);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .stage {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      overflow: hidden;
+    }
+
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+    }
+
+    .mode-tabs {
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--panel);
+    }
+
+    .mode-tabs button {
+      border: 0;
+      min-width: 118px;
+      height: 38px;
+      background: transparent;
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .mode-tabs button.active {
+      color: var(--text);
+      background: var(--panel-2);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .tool-btn {
+      height: 38px;
+      min-width: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      cursor: pointer;
+      padding: 0 12px;
+      font-weight: 750;
+    }
+
+    .tool-btn:hover {
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+    }
+
+    .preview-wrap {
+      position: relative;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .preview-wrap.picker-open .preview-grid,
+    .preview-wrap.picker-open .preview-shell,
+    .preview-wrap.picker-open .hint-strip {
+      filter: blur(7px);
+      opacity: .36;
+      transform: scale(.985);
+      pointer-events: none;
+    }
+
+    .preview-wrap.picker-open::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--bg) 42%, transparent);
+      z-index: 9;
+    }
+
+    .preview-grid {
+      position: absolute;
+      inset: 0;
+      opacity: .36;
+      background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle, #000 0 60%, transparent 86%);
+    }
+
+    .preview-shell {
+      position: relative;
+      width: min(680px, 88vmin);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .preview-shell::after {
+      content: attr(data-display);
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 7px 12px;
+      background: color-mix(in srgb, var(--panel) 86%, transparent);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: var(--shadow);
+    }
+
+    body.style-fade .preview-shell svg {
+      animation: styleFade var(--preview-anim, .55s) ease both;
+    }
+
+    body.style-radial .preview-shell svg {
+      animation: styleRadial var(--preview-anim, .55s) cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    body.style-slice .slice {
+      animation: styleSlice var(--preview-slice-anim, .42s) cubic-bezier(.2,.8,.2,1) both;
+      animation-delay: calc(var(--i, 0) * var(--preview-stagger, 32ms));
+    }
+
+    body.style-dual .preview-shell svg {
+      animation: styleDual var(--preview-dual-anim, .58s) cubic-bezier(.2,.8,.2,1) both;
+    }
+
+    body.mode-opie .dual-limit,
+    body.mode-cs .single-limit {
+      display: none;
+    }
+
+    body.mode-cs .single-style {
+      display: none;
+    }
+
+    @keyframes styleFade {
+      from { opacity: .15; }
+      to { opacity: 1; }
+    }
+
+    @keyframes styleRadial {
+      from { opacity: .3; transform: scale(.78); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    @keyframes styleSlice {
+      from { opacity: 0; transform: scale(.82) rotate(-5deg); }
+      to { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    @keyframes styleDual {
+      from { opacity: .2; transform: scale(.88); filter: blur(4px); }
+      to { opacity: 1; transform: scale(1); filter: blur(0); }
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 24px 40px rgba(0, 0, 0, .24));
+      overflow: visible;
+    }
+
+    .slice {
+      cursor: pointer;
+      transition: opacity .16s ease, transform .16s ease, filter .16s ease;
+      transform-origin: 300px 300px;
+    }
+
+    .slice.unset {
+      opacity: .68;
+    }
+
+    .slice:hover,
+    .slice.hot {
+      filter: brightness(1.18);
+      transform: scale(1.015);
+    }
+
+    .slice-path {
+      stroke: color-mix(in srgb, var(--bg) 78%, transparent);
+      stroke-width: 3;
+    }
+
+    .slice-label {
+      pointer-events: none;
+      font-size: 13px;
+      font-weight: 800;
+      fill: var(--text);
+      paint-order: stroke;
+      stroke: rgba(0, 0, 0, .28);
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+
+    .slice-key {
+      pointer-events: none;
+      fill: var(--muted);
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .slice-app-icon {
+      pointer-events: none;
+      stroke: color-mix(in srgb, var(--bg) 72%, transparent);
+      stroke-width: 2;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .18));
+    }
+
+    .slice-app-icon[data-icon-source] {
+      color: var(--text);
+    }
+
+    .circle-icon {
+      pointer-events: none;
+      stroke: color-mix(in srgb, var(--bg) 72%, transparent);
+      stroke-width: 3;
+    }
+
+    .circle-icon-name {
+      pointer-events: none;
+      fill: var(--text);
+      text-anchor: middle;
+    }
+
+    .circle-icon-name {
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .circle-hidden-label {
+      display: none;
+    }
+
+    body.single-circle .slice.circle-mode .slice-path {
+      fill: transparent !important;
+      stroke: transparent;
+    }
+
+    body.single-circle .slice.circle-mode:hover .circle-icon,
+    body.single-circle .slice.circle-mode.hot .circle-icon {
+      filter: brightness(1.2);
+      stroke: var(--accent);
+    }
+
+    body.cs-outer-focus .slice.cs-inner {
+      opacity: .28;
+    }
+
+    body.cs-outer-focus .slice.cs-inner.hot {
+      opacity: .58;
+      filter: brightness(1.08);
+    }
+
+    body.cs-outer-focus .slice.cs-outer {
+      filter: brightness(1.06);
+    }
+
+    .center-core {
+      filter: drop-shadow(0 14px 26px rgba(0,0,0,.22));
+    }
+
+    .hint-strip {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 18px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel) 86%, transparent);
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 14px;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .app-picker {
+      position: fixed;
+      top: var(--picker-top, 56px);
+      left: var(--picker-left, 50%);
+      width: min(1040px, calc(100vw - 96px));
+      max-height: calc(100vh - 112px);
+      display: none;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-rows: auto auto auto minmax(0, 1fr);
+      gap: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel) 94%, transparent);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      padding: 18px;
+      z-index: 11;
+      transform: translateX(var(--picker-offset-x, -50%)) scale(.96);
+      opacity: 0;
+    }
+
+    .app-picker.open {
+      display: grid;
+      animation: pickerPop .18s ease forwards;
+    }
+
+    @keyframes pickerPop {
+      to {
+        opacity: 1;
+        transform: translateX(var(--picker-offset-x, -50%)) scale(1);
+      }
+    }
+
+    .picker-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      grid-column: 1 / -1;
+      cursor: move;
+      user-select: none;
+    }
+
+    .picker-head b {
+      font-size: 15px;
+    }
+
+    .picker-head span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .picker-close {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .picker-close:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+    }
+
+    .picker-search {
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 0 10px;
+      outline: 0;
+      grid-column: 1 / 2;
+    }
+
+    .picker-cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      overflow: visible;
+      padding-bottom: 0;
+      grid-column: 1 / 2;
+    }
+
+    .cat-chip {
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .cat-chip.active {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+      background: color-mix(in srgb, var(--accent) 14%, var(--panel-2));
+    }
+
+    .custom-app {
+      display: grid;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel-2) 76%, transparent);
+      padding: 12px;
+      grid-column: 2 / 3;
+      grid-row: 2 / 5;
+      align-self: start;
+    }
+
+    .custom-title {
+      display: grid;
+      gap: 4px;
+    }
+
+    .custom-title b {
+      font-size: 14px;
+    }
+
+    .custom-title span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .file-pick-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+    }
+
+    .system-apps {
+      display: grid;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .system-apps b {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .system-app-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .system-app-btn {
+      min-height: 58px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      padding: 8px 4px;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .system-app-btn:hover {
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+      background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+    }
+
+    .picker-list {
+      display: grid;
+      gap: 8px;
+      overflow: auto;
+      padding-right: 2px;
+      grid-column: 1 / 2;
+    }
+
+    .picker-app {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 54px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .picker-app:hover {
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+      background: color-mix(in srgb, var(--accent) 12%, var(--panel-2));
+    }
+
+    .app-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 8px;
+      background:
+        linear-gradient(140deg, color-mix(in srgb, var(--accent) 38%, transparent), transparent),
+        var(--panel);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .app-icon::before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--accent) 64%, var(--text));
+      box-shadow:
+        10px 10px 0 color-mix(in srgb, var(--accent-2) 64%, var(--text)),
+        0 10px 0 color-mix(in srgb, var(--warn) 64%, var(--text)),
+        10px 0 0 color-mix(in srgb, #f06f6f 64%, var(--text));
+    }
+
+    .app-icon.has-real-icon {
+      background: var(--panel);
+    }
+
+    .app-icon.has-real-icon::before {
+      content: none;
+    }
+
+    .app-icon img {
+      width: 30px;
+      height: 30px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .category-title {
+      margin: 8px 2px 2px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 850;
+    }
+
+    .empty-picker {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 13px;
+    }
+
+    .prop-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .prop-title h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+    }
+
+    .group {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      margin-top: 16px;
+    }
+
+    .group h3 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      margin-bottom: 13px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+      padding: 0 10px;
+      outline: 0;
+    }
+
+    .field input[type="color"] {
+      width: 100%;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-2);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      flex: 0 0 auto;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      top: 2px;
+      left: 2px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform .16s ease, background .16s ease;
+    }
+
+    .switch input:checked + .slider {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      background: color-mix(in srgb, var(--accent) 24%, var(--panel-2));
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(22px);
+      background: var(--accent);
+    }
+
+    .swatch-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 7px;
+    }
+
+    .swatch {
+      height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 1060px) {
+      body { overflow: auto; }
+      .app {
+        grid-template-columns: 1fr;
+        height: auto;
+        min-height: 100vh;
+      }
+      .sidebar,
+      .props {
+        border: 0;
+      }
+      .stage {
+        min-height: 720px;
+      }
+      .hint-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="mark"></div>
+        <div>
+          <h1 data-i18n="title">RadialDock</h1>
+          <span data-i18n="subtitle">桌面 OPie 原型</span>
+        </div>
+      </div>
+
+      <div class="section-title" data-i18n="general">总设置</div>
+      <div class="hotkey-row">
+        <button class="nav-item active" data-view="global">
+          <span class="ico">⌘</span>
+          <span>
+            <span class="name" data-i18n="globalMenu">总界面</span>
+            <span class="meta" id="globalHotkey">Ctrl + Alt + Space</span>
+          </span>
+          <span class="tag">HUD</span>
+        </button>
+        <input class="side-input hotkey-capture" id="hubHotkey" type="text" value="Ctrl + Alt + Space" readonly title="点击后按键盘或鼠标按键，Esc 取消" />
+      </div>
+
+      <div class="section-title" data-i18n="singleRingMenu">单环菜单</div>
+      <div id="ringList"></div>
+      <button class="tool-btn" id="addRingBtn" style="width:100%; margin-top:10px" data-i18n="newSingleRing">新建单环菜单</button>
+
+      <div class="section-title" data-i18n="dualRingMenu">双环菜单</div>
+      <div class="hotkey-row">
+        <button class="nav-item" data-view="cs">
+          <span class="ico">CS</span>
+          <span>
+            <span class="name" data-i18n="csMenu">双环工作流</span>
+            <span class="meta" id="csHotkeyMeta">Ctrl + Space</span>
+          </span>
+          <span class="tag" data-i18n="dual">双环</span>
+        </button>
+        <input class="side-input hotkey-capture" id="csHotkey" type="text" value="Ctrl + Space" readonly title="点击后按键盘或鼠标按键，Esc 取消" />
+      </div>
+      <div class="scan-row">
+        <button class="tool-btn" id="scanAppsBtn" data-i18n="scanComputer">扫描电脑</button>
+        <span class="scan-status" id="scanStatus" data-i18n="scanHint">查找常用应用</span>
+      </div>
+
+      <div class="section-title" data-i18n="displayPrefs">显示偏好</div>
+      <div class="split" style="padding:0 2px">
+        <div class="side-field" style="margin-top:0">
+          <label data-i18n="language">语言</label>
+          <select class="side-select" id="language">
+            <option value="zh">中文</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <div class="side-field" style="margin-top:0">
+          <label data-i18n="theme">主题</label>
+          <select class="side-select" id="theme">
+            <option value="dark">深色</option>
+            <option value="light">浅色</option>
+            <option value="system">跟随系统</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <section class="stage">
+      <header class="topbar">
+        <div class="mode-tabs" role="tablist">
+          <button id="opieTab" class="active" data-i18n="singleRingMenu">单环菜单</button>
+          <button id="csTab" data-i18n="dualRingMenu">双环菜单</button>
+        </div>
+        <div class="toolbar">
+          <button class="tool-btn" id="prevPage" title="上一页">‹</button>
+          <button class="tool-btn" id="pageLabel">1 / 2</button>
+          <button class="tool-btn" id="nextPage" title="下一页">›</button>
+          <button class="tool-btn" id="simulateBtn" data-i18n="simulate">预览呼出</button>
+        </div>
+      </header>
+
+      <div class="preview-wrap">
+        <div class="preview-grid"></div>
+        <div class="preview-shell">
+          <svg id="radialSvg" viewBox="0 0 600 600" aria-label="radial preview"></svg>
+        </div>
+        <div class="app-picker" id="appPicker">
+          <div class="picker-head">
+            <div>
+              <b id="pickerTitle">选择应用</b>
+              <span id="pickerSubtitle">替换当前扇面</span>
+            </div>
+            <button class="picker-close" id="pickerClose" title="关闭">×</button>
+          </div>
+          <input class="picker-search" id="pickerSearch" type="text" placeholder="搜索已扫描应用" />
+          <div class="picker-cats" id="pickerCats"></div>
+          <div class="custom-app">
+            <div class="custom-title">
+              <b>自定义选择</b>
+              <span>没有扫描到的应用，直接从本机选择后绑定到当前扇面。</span>
+            </div>
+            <input id="customFile" type="file" accept=".exe,.lnk,.bat,.cmd,.ps1" hidden />
+            <button class="tool-btn" id="browseCustomApp" style="width:100%">选择本机应用</button>
+            <button class="tool-btn" id="pickerScanAppsBtn" style="width:100%">扫描电脑</button>
+            <div class="system-apps">
+              <b>系统应用</b>
+              <div class="system-app-grid" id="systemAppGrid"></div>
+            </div>
+          </div>
+          <div class="picker-list" id="pickerList"></div>
+        </div>
+        <div class="hint-strip">
+          <div class="stat"><b id="statMode">OPie</b><span data-i18n="statMode">当前模式</span></div>
+          <div class="stat"><b id="statItems">8</b><span data-i18n="statItems">当前页项目</span></div>
+          <div class="stat"><b id="statHotkey">Alt + 1</b><span data-i18n="statHotkey">呼出快捷键</span></div>
+          <div class="stat"><b id="statTrigger">按住松开执行</b><span data-i18n="statTrigger">呼出方式</span></div>
+          <div class="stat"><b id="statDisplay">径向展开</b><span data-i18n="statDisplay">展示方式</span></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="props">
+      <div class="prop-title">
+        <h2 id="propHeading">工作 Ring</h2>
+        <span class="tag" id="propMode">OPie</span>
+      </div>
+      <div class="split" style="margin-bottom:10px">
+        <button class="tool-btn" id="saveConfigBtn" style="width:100%">保存设定</button>
+        <button class="tool-btn" id="testLauncherBtn" style="width:100%">测试呼出</button>
+      </div>
+      <div class="side-field" style="margin-bottom:14px">
+        <label>快捷键状态</label>
+        <div class="side-input" id="shortcutStatus" style="height:auto; min-height:34px; display:flex; align-items:center; line-height:1.5; white-space:normal">检测中</div>
+      </div>
+
+      <div class="group">
+        <h3 data-i18n="globalAppearance">全局外观</h3>
+        <div class="split">
+          <div class="field">
+            <label data-i18n="accent">高亮色</label>
+            <input id="accentColor" type="color" value="#3fb7ff" />
+          </div>
+          <div class="field">
+            <label data-i18n="sliceColor">扇区色</label>
+            <input id="sliceColor" type="color" value="#273041" />
+          </div>
+        </div>
+        <div class="swatch-row">
+          <button class="swatch" data-preset="#3fb7ff,#273041" style="background:#3fb7ff"></button>
+          <button class="swatch" data-preset="#71e0a3,#22362e" style="background:#71e0a3"></button>
+          <button class="swatch" data-preset="#f2b84b,#3a3323" style="background:#f2b84b"></button>
+          <button class="swatch" data-preset="#f06f6f,#3b262b" style="background:#f06f6f"></button>
+          <button class="swatch" data-preset="#b48cff,#302849" style="background:#b48cff"></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3 data-i18n="menuBehavior">菜单行为</h3>
+        <div class="field">
+          <label data-i18n="summon">呼出方式</label>
+          <select id="triggerMode">
+            <option value="hold">按住显示，松开执行</option>
+            <option value="click">按一下显示，点击执行</option>
+          </select>
+        </div>
+        <div class="field">
+          <label data-i18n="showStyle">展示方式</label>
+          <select id="displayStyle">
+            <option value="instant">直接显示</option>
+            <option value="fade">淡入显示</option>
+            <option value="radial">径向展开</option>
+            <option value="slice">扇区依次展开</option>
+            <option value="dual">内外展开</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>动画展开速度 <span id="animationSpeedValue">100%</span></label>
+          <input id="animationSpeed" type="range" min="50" max="200" step="10" value="100" />
+        </div>
+        <div class="toggle-row">
+          <span data-i18n="enablePages">启用第二页</span>
+          <label class="switch"><input id="enablePages" type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="split">
+          <div class="field single-limit">
+            <label data-i18n="singleSliceLimit">单环扇面上限</label>
+            <input id="maxPerPage" type="number" min="4" max="10" value="8" />
+          </div>
+          <div class="field">
+            <label data-i18n="radius">半径</label>
+            <input id="ringRadius" type="number" min="150" max="270" value="230" />
+          </div>
+        </div>
+        <div class="field single-style">
+          <label>单环形态</label>
+          <select id="singleRingStyle">
+            <option value="slice">扇面</option>
+            <option value="circle">圆形图标</option>
+          </select>
+        </div>
+        <div class="toggle-row">
+          <span>显示名字</span>
+          <label class="switch"><input id="showItemNames" type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="field dual-limit">
+          <label>当前工作流名称</label>
+          <input id="currentWorkflowName" type="text" maxlength="12" placeholder="工作流名称" />
+        </div>
+        <div class="split dual-limit">
+          <div class="field">
+            <label data-i18n="innerSliceLimit">内环扇面上限</label>
+            <input id="innerSliceLimit" type="number" min="3" max="8" value="4" />
+          </div>
+          <div class="field">
+            <label data-i18n="outerSliceLimit">外环扇面上限</label>
+            <input id="outerSliceLimit" type="number" min="4" max="16" value="8" />
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const labels = {
+      zh: {
+        title: "RadialDock",
+        subtitle: "桌面 OPie 原型",
+        general: "总设置",
+        globalMenu: "总界面",
+        globalHotkeySetting: "总界面快捷键",
+        singleRingMenu: "单环菜单",
+        dualRingMenu: "双环菜单",
+        dualHotkeySetting: "双环菜单快捷键",
+        scanComputer: "扫描电脑",
+        scanHint: "查找常用应用",
+        displayPrefs: "显示偏好",
+        newRing: "新建 Ring",
+        newSingleRing: "新建单环菜单",
+        csMenu: "双环工作流",
+        dual: "双环",
+        simulate: "预览呼出",
+        statMode: "当前模式",
+        statItems: "当前页项目",
+        statHotkey: "呼出快捷键",
+        statTrigger: "呼出方式",
+        statDisplay: "展示方式",
+        globalAppearance: "全局外观",
+        language: "语言",
+        theme: "主题",
+        accent: "高亮色",
+        sliceColor: "扇区色",
+        menuBehavior: "菜单行为",
+        summon: "呼出方式",
+        showStyle: "展示方式",
+        enablePages: "启用第二页",
+        singleSliceLimit: "单环扇面上限",
+        innerSliceLimit: "内环扇面上限",
+        outerSliceLimit: "外环扇面上限",
+        radius: "半径"
+      },
+      en: {
+        title: "RadialDock",
+        subtitle: "Desktop OPie Prototype",
+        general: "General",
+        globalMenu: "Command Hub",
+        globalHotkeySetting: "Hub Hotkey",
+        singleRingMenu: "Single Ring Menu",
+        dualRingMenu: "Dual Ring Menu",
+        dualHotkeySetting: "Dual Ring Hotkey",
+        scanComputer: "Scan PC",
+        scanHint: "Find frequent apps",
+        displayPrefs: "Display",
+        newRing: "New Ring",
+        newSingleRing: "New Single Ring",
+        csMenu: "Dual Workflow",
+        dual: "Dual",
+        simulate: "Preview",
+        statMode: "Mode",
+        statItems: "Items on page",
+        statHotkey: "Hotkey",
+        statTrigger: "Trigger",
+        statDisplay: "Display",
+        globalAppearance: "Appearance",
+        language: "Language",
+        theme: "Theme",
+        accent: "Accent",
+        sliceColor: "Slice",
+        menuBehavior: "Behavior",
+        summon: "Trigger",
+        showStyle: "Display",
+        enablePages: "Second page",
+        singleSliceLimit: "Single ring limit",
+        innerSliceLimit: "Inner ring limit",
+        outerSliceLimit: "Outer ring limit",
+        radius: "Radius"
+      }
+    };
+
+    const state = {
+      mode: "opie",
+      selectedRing: 0,
+      page: 0,
+      globalHotkey: "Ctrl + Alt + Space",
+      scannedApps: [],
+      pickerTarget: null,
+      pickerCategory: "全部",
+      language: "zh",
+      theme: "dark",
+      accent: "#3fb7ff",
+      sliceColor: "#273041",
+      triggerMode: "hold",
+      displayStyle: "radial",
+      animationSpeed: 100,
+      singleRingStyle: "slice",
+      showItemNames: true,
+      enablePages: true,
+      maxPerPage: 8,
+      radius: 230,
+      rings: [
+        {
+          name: "工作 Ring",
+          hotkey: "Alt + 1",
+          layout: "paged",
+          actions: [
+            ["VS", "VS Code", "APP"],
+            ["TR", "Terminal", "APP"],
+            ["PJ", "项目目录", "Folder"],
+            ["GH", "GitHub", "Web"],
+            ["DB", "Database", "APP"],
+            ["API", "API Docs", "Web"],
+            ["AI", "Chat", "Web"],
+            ["RUN", "Localhost", "Web"],
+            ["LOG", "日志目录", "Folder"],
+            ["SCR", "脚本", "Command"],
+            ["SSH", "Server", "Command"]
+          ]
+        },
+        {
+          name: "日常 Ring",
+          hotkey: "Alt + 2",
+          layout: "auto",
+          actions: [
+            ["CH", "Chrome", "APP"],
+            ["WX", "微信", "APP"],
+            ["NT", "笔记", "APP"],
+            ["FM", "文件", "Folder"],
+            ["SS", "截图", "Hotkey"],
+            ["MU", "音乐", "APP"],
+            ["DL", "下载", "Folder"]
+          ]
+        }
+      ],
+      cs: {
+        hotkey: "Ctrl + Space",
+        innerLimit: 4,
+        outerLimit: 8,
+        categories: [
+          { key: "WK", name: "工作", color: "#3fb7ff", actions: [["VS", "VS Code"], ["TR", "Terminal"], ["PJ", "项目"], ["GH", "GitHub"], ["DB", "DB"], ["RUN", "Localhost"], ["DOC", "Docs"], ["LOG", "Logs"], ["SSH", "SSH"], ["API", "API"]] },
+          { key: "DA", name: "日常", color: "#71e0a3", actions: [["CH", "Chrome"], ["WX", "微信"], ["NT", "笔记"], ["FM", "文件"], ["SS", "截图"], ["MU", "音乐"], ["DL", "下载"]] },
+          { key: "SY", name: "系统", color: "#f2b84b", actions: [["TM", "任务"], ["SET", "设置"], ["AUD", "声音"], ["DIS", "显示"], ["NET", "网络"], ["CLN", "清理"]] },
+          { key: "CR", name: "创作", color: "#f06f6f", actions: [["PS", "Photoshop"], ["AE", "AE"], ["REF", "参考"], ["MAT", "素材"], ["EXP", "导出"], ["REC", "录屏"], ["PAL", "色板"]] }
+        ],
+        selected: 0
+      }
+    };
+
+    let systemApps = [
+      { key: "PC", name: "我的电脑", type: "SYSTEM", path: "shell:MyComputerFolder", category: "系统", icon: "system-shell://MyComputerFolder" },
+      { key: "RB", name: "回收站", type: "SYSTEM", path: "shell:RecycleBinFolder", category: "系统", icon: "system-shell://RecycleBinFolder" },
+      { key: "NET", name: "网上邻居", type: "SYSTEM", path: "shell:NetworkPlacesFolder", category: "系统", icon: "system-shell://NetworkPlacesFolder" }
+    ];
+
+    const svg = document.getElementById("radialSvg");
+    const ringList = document.getElementById("ringList");
+    const qs = (id) => document.getElementById(id);
+
+    function polar(cx, cy, r, angle) {
+      const rad = (angle - 90) * Math.PI / 180;
+      return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+    }
+
+    function arcPath(cx, cy, innerR, outerR, start, end) {
+      const gap = 1.7;
+      const s = start + gap;
+      const e = end - gap;
+      const large = e - s <= 180 ? 0 : 1;
+      const p1 = polar(cx, cy, outerR, s);
+      const p2 = polar(cx, cy, outerR, e);
+      const p3 = polar(cx, cy, innerR, e);
+      const p4 = polar(cx, cy, innerR, s);
+      return [
+        `M ${p1.x} ${p1.y}`,
+        `A ${outerR} ${outerR} 0 ${large} 1 ${p2.x} ${p2.y}`,
+        `L ${p3.x} ${p3.y}`,
+        `A ${innerR} ${innerR} 0 ${large} 0 ${p4.x} ${p4.y}`,
+        "Z"
+      ].join(" ");
+    }
+
+    function setCss() {
+      document.documentElement.style.setProperty("--accent", state.accent);
+      document.documentElement.style.setProperty("--slice", state.sliceColor);
+      document.documentElement.style.setProperty("--slice-2", shiftColor(state.sliceColor, 18));
+      const speed = Math.max(50, Math.min(200, Number(state.animationSpeed || 100)));
+      document.documentElement.style.setProperty("--preview-anim", `${(55 / speed).toFixed(2)}s`);
+      document.documentElement.style.setProperty("--preview-slice-anim", `${(42 / speed).toFixed(2)}s`);
+      document.documentElement.style.setProperty("--preview-dual-anim", `${(58 / speed).toFixed(2)}s`);
+      document.documentElement.style.setProperty("--preview-stagger", `${Math.max(8, Math.round(32 * 100 / speed))}ms`);
+      document.body.classList.toggle("light", state.theme === "light" || (state.theme === "system" && window.matchMedia("(prefers-color-scheme: light)").matches));
+    }
+
+    function shiftColor(hex, amount) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.max(0, Math.min(255, (n >> 16) + amount));
+      const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+      const b = Math.max(0, Math.min(255, (n & 255) + amount));
+      return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+    }
+
+    function formatKeyHotkey(event) {
+      const parts = [];
+      if (event.ctrlKey) parts.push("Ctrl");
+      if (event.altKey) parts.push("Alt");
+      if (event.shiftKey) parts.push("Shift");
+      if (event.metaKey) parts.push("Meta");
+      const key = event.key;
+      if (["Control", "Alt", "Shift", "Meta"].includes(key)) return "";
+      if (key === " ") parts.push("Space");
+      else if (key.length === 1) parts.push(key.toUpperCase());
+      else parts.push(key);
+      return parts.join(" + ");
+    }
+
+    function formatMouseHotkey(event) {
+      const parts = [];
+      if (event.ctrlKey) parts.push("Ctrl");
+      if (event.altKey) parts.push("Alt");
+      if (event.shiftKey) parts.push("Shift");
+      if (event.metaKey) parts.push("Meta");
+      const map = {
+        1: "Mouse Middle",
+        3: "Mouse Back",
+        4: "Mouse Forward"
+      };
+      const label = map[event.button];
+      if (!label) return "";
+      parts.push(label);
+      return parts.join(" + ");
+    }
+
+    function formatWheelHotkey(event) {
+      const parts = [];
+      if (event.ctrlKey) parts.push("Ctrl");
+      if (event.altKey) parts.push("Alt");
+      if (event.shiftKey) parts.push("Shift");
+      if (event.metaKey) parts.push("Meta");
+      parts.push(event.deltaY < 0 ? "Mouse Wheel Up" : "Mouse Wheel Down");
+      return parts.join(" + ");
+    }
+
+    function normalizeHotkeyValue(value) {
+      return String(value || "")
+        .replace(/\s*\+\s*/g, "+")
+        .replace(/\s+/g, "")
+        .replace(/^Control\+/i, "Ctrl+")
+        .toLowerCase();
+    }
+
+    function displayMenuName(value) {
+      const text = String(value ?? "").trim();
+      if (!text || /^[?\uFF1F\uFFFD]+$/.test(text) || /^[?\uFF1F\uFFFD]+\s*ring$/i.test(text)) return "未设定";
+      return text;
+    }
+
+    function hotkeyOwners() {
+      const owners = [
+        { id: "hub", label: "总界面", value: state.globalHotkey },
+        { id: "cs", label: "双环菜单", value: state.cs.hotkey }
+      ];
+      state.rings.forEach((ring, index) => {
+        owners.push({
+          id: `ring:${index}`,
+          label: `单环菜单：${displayMenuName(ring.name)}`,
+          value: ring.hotkey
+        });
+      });
+      return owners;
+    }
+
+    function hotkeyConflict(value, ownerId) {
+      const normalized = normalizeHotkeyValue(value);
+      if (!normalized) return null;
+      return hotkeyOwners().find((owner) => owner.id !== ownerId && normalizeHotkeyValue(owner.value) === normalized) || null;
+    }
+
+    function showHotkeyConflict(value, conflict) {
+      window.alert(`快捷键冲突：${value} 已被「${conflict.label}」使用，请换一个快捷键。`);
+    }
+
+    function attachHotkeyCapture(input, getValue, onCommit) {
+      const stateKey = "__captureState";
+      const restore = () => {
+        const capture = input[stateKey];
+        if (!capture) return;
+        input.classList.remove("capturing");
+        input.value = capture.original;
+        input[stateKey] = null;
+      };
+
+      const start = () => {
+        if (input[stateKey]) {
+          restore();
+          return;
+        }
+        input[stateKey] = { original: getValue() };
+        input.classList.add("capturing");
+        input.focus();
+        input.value = "按下键盘、中键、侧键或滚轮，Esc 取消";
+        const onKeyDown = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === "Escape") {
+            input.removeEventListener("keydown", onKeyDown, true);
+            document.removeEventListener("mousedown", onMouseDown, true);
+            document.removeEventListener("auxclick", onMouseDown, true);
+            document.removeEventListener("contextmenu", onContextMenu, true);
+            document.removeEventListener("wheel", onWheel, true);
+            restore();
+            return;
+          }
+          const hotkey = formatKeyHotkey(event);
+          if (!hotkey) return;
+          input.removeEventListener("keydown", onKeyDown, true);
+          document.removeEventListener("mousedown", onMouseDown, true);
+          document.removeEventListener("auxclick", onMouseDown, true);
+          document.removeEventListener("contextmenu", onContextMenu, true);
+          document.removeEventListener("wheel", onWheel, true);
+          input.classList.remove("capturing");
+          input[stateKey] = null;
+          input.value = hotkey;
+          onCommit(hotkey);
+        };
+        const onMouseDown = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const hotkey = formatMouseHotkey(event);
+          if (!hotkey) {
+            input.value = "左键/右键不适合作为全局呼出键";
+            return;
+          }
+          input.removeEventListener("keydown", onKeyDown, true);
+          document.removeEventListener("mousedown", onMouseDown, true);
+          document.removeEventListener("auxclick", onMouseDown, true);
+          document.removeEventListener("contextmenu", onContextMenu, true);
+          document.removeEventListener("wheel", onWheel, true);
+          input.classList.remove("capturing");
+          input[stateKey] = null;
+          input.value = hotkey;
+          onCommit(hotkey);
+        };
+        const onContextMenu = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        };
+        const onWheel = (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const hotkey = formatWheelHotkey(event);
+          input.removeEventListener("keydown", onKeyDown, true);
+          document.removeEventListener("mousedown", onMouseDown, true);
+          document.removeEventListener("auxclick", onMouseDown, true);
+          document.removeEventListener("contextmenu", onContextMenu, true);
+          document.removeEventListener("wheel", onWheel, true);
+          input.classList.remove("capturing");
+          input[stateKey] = null;
+          input.value = hotkey;
+          onCommit(hotkey);
+        };
+        input.addEventListener("keydown", onKeyDown, true);
+        document.addEventListener("mousedown", onMouseDown, true);
+        document.addEventListener("auxclick", onMouseDown, true);
+        document.addEventListener("contextmenu", onContextMenu, true);
+        document.addEventListener("wheel", onWheel, true);
+      };
+
+      input.addEventListener("click", start);
+      input.addEventListener("blur", () => {
+        if (input[stateKey]) restore();
+      });
+    }
+
+    function renderSlice({ start, end, innerR, outerR, color, label, key, index, hot, target, visualStyle = "slice", configured = true, icon = "", iconUrl = "" }) {
+      const mid = (start + end) / 2;
+      const labelPoint = polar(300, 300, (innerR + outerR) / 2, mid);
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", `slice ${hot ? "hot" : ""} ${visualStyle === "circle" ? "circle-mode" : ""} ${configured ? "configured" : "unset"}`);
+      g.style.setProperty("--i", String(index));
+      g.dataset.index = index;
+      if (icon) g.dataset.icon = icon;
+      if (iconUrl) g.dataset.iconUrl = iconUrl;
+      if (target) {
+        Object.entries(target).forEach(([name, value]) => {
+          g.dataset[name] = String(value);
+        });
+      }
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", arcPath(300, 300, innerR, outerR, start, end));
+      path.setAttribute("fill", color);
+      path.setAttribute("class", "slice-path");
+      g.appendChild(path);
+      if (visualStyle === "circle") {
+        const iconPoint = polar(300, 300, (innerR + outerR) / 2, mid);
+        if (configured && iconUrl) {
+          const realIcon = document.createElementNS("http://www.w3.org/2000/svg", "image");
+          realIcon.setAttribute("href", iconUrl);
+          realIcon.setAttribute("x", iconPoint.x - 24);
+          realIcon.setAttribute("y", iconPoint.y - 24);
+          realIcon.setAttribute("width", "48");
+          realIcon.setAttribute("height", "48");
+          realIcon.setAttribute("class", "circle-icon");
+          g.appendChild(realIcon);
+        } else if (configured) {
+          const iconNode = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          iconNode.setAttribute("cx", iconPoint.x);
+          iconNode.setAttribute("cy", iconPoint.y);
+          iconNode.setAttribute("r", "30");
+          iconNode.setAttribute("fill", color);
+          iconNode.setAttribute("class", "circle-icon");
+          if (icon) iconNode.dataset.iconSource = icon;
+          g.appendChild(iconNode);
+        }
+        if (configured && state.showItemNames) {
+          const namePoint = polar(300, 300, outerR + 18, mid);
+          const name = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          name.setAttribute("x", namePoint.x);
+          name.setAttribute("y", namePoint.y + 4);
+          name.setAttribute("class", "circle-icon-name");
+          name.textContent = label.length > 8 ? label.slice(0, 8) : label;
+          g.appendChild(name);
+        }
+      } else {
+        if (configured && iconUrl) {
+          const iconPoint = polar(300, 300, (innerR + outerR) / 2 - 24, mid);
+          const realIcon = document.createElementNS("http://www.w3.org/2000/svg", "image");
+          realIcon.setAttribute("href", iconUrl);
+          realIcon.setAttribute("x", iconPoint.x - 14);
+          realIcon.setAttribute("y", iconPoint.y - 14);
+          realIcon.setAttribute("width", "28");
+          realIcon.setAttribute("height", "28");
+          realIcon.setAttribute("class", "slice-app-icon");
+          g.appendChild(realIcon);
+        } else if (configured) {
+          const iconPoint = polar(300, 300, (innerR + outerR) / 2 - 24, mid);
+          const iconNode = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          iconNode.setAttribute("cx", iconPoint.x);
+          iconNode.setAttribute("cy", iconPoint.y);
+          iconNode.setAttribute("r", "13");
+          iconNode.setAttribute("fill", color);
+          iconNode.setAttribute("class", "slice-app-icon");
+          if (icon) iconNode.dataset.iconSource = icon;
+          g.appendChild(iconNode);
+        }
+      }
+      if (!configured || state.showItemNames) {
+        const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        t.setAttribute("x", labelPoint.x);
+        t.setAttribute("y", labelPoint.y + 4);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("class", visualStyle === "circle" && configured ? "slice-label circle-hidden-label" : "slice-label");
+        t.textContent = label.length > 6 ? label.slice(0, 6) : label;
+        g.appendChild(t);
+      }
+      return g;
+    }
+
+    function renderCenter(label, sub) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "center-core");
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", "300");
+      c.setAttribute("cy", "300");
+      c.setAttribute("r", "72");
+      c.setAttribute("fill", "var(--panel)");
+      c.setAttribute("stroke", "var(--line)");
+      c.setAttribute("stroke-width", "2");
+      g.appendChild(c);
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", "300");
+      t.setAttribute("y", "293");
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("class", "slice-label");
+      t.textContent = label;
+      g.appendChild(t);
+      const s = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      s.setAttribute("x", "300");
+      s.setAttribute("y", "318");
+      s.setAttribute("text-anchor", "middle");
+      s.setAttribute("class", "slice-key");
+      s.textContent = sub;
+      g.appendChild(s);
+      return g;
+    }
+
+    function renderOpie() {
+      const ring = state.rings[state.selectedRing];
+      const singleMax = Math.max(4, Math.min(10, Number(state.maxPerPage || 8)));
+      const max = state.enablePages ? singleMax : ring.actions.length;
+      const pages = Math.max(1, Math.ceil(ring.actions.length / max));
+      state.page = Math.min(state.page, pages - 1);
+      const visible = ring.actions.slice(state.page * max, state.page * max + max);
+      const slotCount = state.enablePages ? max : Math.max(1, visible.length);
+      const step = 360 / slotCount;
+      Array.from({ length: slotCount }, (_, i) => visible[i] || null).forEach((item, i) => {
+        const actionIndex = state.page * max + i;
+        svg.appendChild(renderSlice({
+          start: i * step,
+          end: (i + 1) * step,
+          innerR: 94,
+          outerR: Number(state.radius),
+          color: item ? (i % 2 ? "var(--slice-2)" : "var(--slice)") : "color-mix(in srgb, var(--slice) 45%, transparent)",
+          label: item ? item[1] : "未设定",
+          key: item ? item[0] : "+",
+          index: i,
+          hot: false,
+          target: { kind: "opie", actionIndex },
+          visualStyle: state.singleRingStyle,
+          configured: !!item,
+          icon: item?.[5] || "",
+          iconUrl: item?.[6] || ""
+        }));
+      });
+      if (pages > 1) {
+        svg.appendChild(renderSlice({
+          start: 320,
+          end: 360,
+          innerR: Number(state.radius) + 12,
+          outerR: Number(state.radius) + 56,
+          color: "var(--accent)",
+          label: "下一页",
+          key: `${state.page + 1}/${pages}`,
+          index: 999,
+          hot: false,
+          target: { kind: "page" },
+          configured: false
+        }));
+      }
+      svg.appendChild(renderCenter(displayMenuName(ring.name), ring.hotkey));
+      qs("pageLabel").textContent = `${state.page + 1} / ${pages}`;
+      qs("statItems").textContent = String(slotCount);
+      qs("statHotkey").textContent = ring.hotkey;
+      qs("statMode").textContent = "单环菜单";
+    }
+
+    function renderCs() {
+      const innerMax = Math.max(3, Math.min(8, Number(state.cs.innerLimit || 6)));
+      const outerMax = Math.max(4, Math.min(16, Number(state.cs.outerLimit || 10)));
+      const cats = Array.from({ length: innerMax }, (_, i) => state.cs.categories[i] || null);
+      if (state.cs.selected >= innerMax) state.cs.selected = 0;
+      const selected = state.cs.categories[state.cs.selected] || null;
+      const catStep = 360 / innerMax;
+      cats.forEach((cat, i) => {
+        const innerSlice = renderSlice({
+          start: i * catStep,
+          end: (i + 1) * catStep,
+          innerR: 74,
+          outerR: 146,
+          color: cat ? (i === state.cs.selected ? cat.color : "var(--slice)") : "color-mix(in srgb, var(--slice) 45%, transparent)",
+          label: cat ? cat.name : "未设定",
+          key: cat ? cat.key : "+",
+          index: i,
+          hot: i === state.cs.selected,
+          target: { kind: cat ? "cs-category" : "cs-category-empty", categoryIndex: i },
+          configured: !!cat,
+          icon: cat?.icon || "",
+          iconUrl: cat?.iconUrl || ""
+        });
+        innerSlice.classList.add("cs-inner");
+        svg.appendChild(innerSlice);
+      });
+      const apps = selected ? selected.actions.slice(0, outerMax) : [];
+      const step = 360 / outerMax;
+      Array.from({ length: outerMax }, (_, i) => apps[i] || null).forEach((item, i) => {
+        const outerSlice = renderSlice({
+          start: i * step,
+          end: (i + 1) * step,
+          innerR: 174,
+          outerR: Number(state.radius) + 36,
+          color: item ? (i % 2 ? shiftColor(selected.color, -52) : "var(--slice-2)") : "color-mix(in srgb, var(--slice) 45%, transparent)",
+          label: item ? item[1] : "未设定",
+          key: item ? item[0] : "+",
+          index: i,
+          hot: false,
+          target: selected
+            ? { kind: "cs-app", categoryIndex: state.cs.selected, actionIndex: i }
+            : { kind: "cs-app-empty", categoryIndex: state.cs.selected, actionIndex: i },
+          configured: !!item,
+          icon: item?.[5] || "",
+          iconUrl: item?.[6] || ""
+        });
+        outerSlice.classList.add("cs-outer");
+        svg.appendChild(outerSlice);
+      });
+      svg.appendChild(renderCenter(selected ? selected.name : "选择分类", state.cs.hotkey));
+      qs("pageLabel").textContent = "CS";
+      qs("statItems").textContent = `${innerMax} / ${outerMax}`;
+      qs("statHotkey").textContent = state.cs.hotkey;
+      qs("statMode").textContent = "双环菜单";
+    }
+
+    function renderNav() {
+      ringList.innerHTML = "";
+      state.rings.forEach((ring, i) => {
+        const row = document.createElement("div");
+        row.className = "ring-row";
+        const btn = document.createElement("div");
+        btn.className = `ring-item ${state.mode === "opie" && state.selectedRing === i ? "active" : ""}`;
+        btn.setAttribute("role", "button");
+        btn.tabIndex = 0;
+        const ico = document.createElement("span");
+        ico.className = "ico";
+        ico.textContent = String(i + 1);
+        const info = document.createElement("span");
+        const nameInput = document.createElement("input");
+        nameInput.className = "ring-name-inline";
+        nameInput.type = "text";
+        nameInput.value = displayMenuName(ring.name);
+        nameInput.title = "直接修改单环菜单名称";
+        const meta = document.createElement("span");
+        meta.className = "meta";
+        meta.textContent = ring.hotkey;
+        info.append(nameInput, meta);
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = String(ring.actions.length);
+        btn.append(ico, info, tag);
+        const selectRing = () => {
+          state.mode = "opie";
+          state.selectedRing = i;
+          state.page = 0;
+          render();
+        };
+        btn.addEventListener("click", (event) => {
+          if (event.target === nameInput) return;
+          selectRing();
+        });
+        btn.addEventListener("keydown", (event) => {
+          if (event.target === nameInput) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            selectRing();
+          }
+        });
+        nameInput.addEventListener("click", (event) => event.stopPropagation());
+        nameInput.addEventListener("keydown", (event) => {
+          event.stopPropagation();
+          if (event.key === "Enter") nameInput.blur();
+          if (event.key === "Escape") {
+            nameInput.value = displayMenuName(state.rings[i].name);
+            nameInput.blur();
+          }
+        });
+        nameInput.addEventListener("blur", () => {
+          const next = displayMenuName(nameInput.value);
+          nameInput.value = next;
+          state.rings[i].name = next;
+          if (state.mode === "opie" && state.selectedRing === i) render();
+          saveConfig();
+        });
+        const hotkey = document.createElement("input");
+        hotkey.className = "side-input ring-hotkey-inline";
+        hotkey.type = "text";
+        hotkey.value = ring.hotkey;
+        hotkey.readOnly = true;
+        hotkey.title = "点击后按键盘或鼠标按键，Esc 取消";
+        hotkey.classList.add("hotkey-capture");
+        attachHotkeyCapture(hotkey, () => state.rings[i].hotkey, (value) => {
+          const conflict = hotkeyConflict(value, `ring:${i}`);
+          if (conflict) {
+            showHotkeyConflict(value, conflict);
+            hotkey.value = state.rings[i].hotkey;
+            return;
+          }
+          state.rings[i].hotkey = value;
+          if (state.mode === "opie" && state.selectedRing === i) {
+            qs("statHotkey").textContent = value;
+          }
+          meta.textContent = value;
+          saveConfig();
+        });
+        const del = document.createElement("button");
+        del.className = "delete-ring";
+        del.type = "button";
+        del.title = "删除单环菜单";
+        del.textContent = "×";
+        del.disabled = state.rings.length <= 1;
+        del.addEventListener("click", () => deleteRing(i));
+        row.appendChild(btn);
+        row.appendChild(hotkey);
+        row.appendChild(del);
+        ringList.appendChild(row);
+      });
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", (btn.dataset.view === "cs" && state.mode === "cs") || (btn.dataset.view === "global" && false));
+      });
+    }
+
+    function deleteRing(index) {
+      if (state.rings.length <= 1) return;
+      state.rings.splice(index, 1);
+      if (state.selectedRing >= state.rings.length) {
+        state.selectedRing = state.rings.length - 1;
+      }
+      state.mode = "opie";
+      state.page = 0;
+      render();
+    }
+
+    async function scanFrequentApps({ keepPickerOpen = false } = {}) {
+      if (window.radialDock?.scanApps) {
+        const apps = await window.radialDock.scanApps();
+        if (Array.isArray(apps) && apps.length) {
+          state.scannedApps = apps;
+          state.pickerCategory = "全部";
+          qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
+          if (!keepPickerOpen) closeAppPicker();
+          return;
+        }
+      }
+      state.scannedApps = [
+        { key: "CH", name: "Chrome", type: "APP", path: "chrome.exe", category: "浏览器", icon: "system-app-icon://chrome.exe" },
+        { key: "ED", name: "Microsoft Edge", type: "APP", path: "msedge.exe", category: "浏览器", icon: "system-app-icon://msedge.exe" },
+        { key: "FF", name: "Firefox", type: "APP", path: "firefox.exe", category: "浏览器", icon: "system-app-icon://firefox.exe" },
+        { key: "DB", name: "豆包", type: "APP", path: "Doubao.ChatApp", category: "AI", icon: "system-app-icon://Doubao.ChatApp" },
+        { key: "AI", name: "ChatGPT", type: "WEB", path: "https://chatgpt.com", category: "AI", icon: "web-favicon://chatgpt.com" },
+        { key: "VS", name: "VS Code", type: "APP", path: "Code.exe", category: "开发", icon: "system-app-icon://Code.exe" },
+        { key: "CU", name: "Cursor", type: "APP", path: "Cursor.exe", category: "开发", icon: "system-app-icon://Cursor.exe" },
+        { key: "TR", name: "Windows Terminal", type: "APP", path: "wt.exe", category: "开发", icon: "system-app-icon://wt.exe" },
+        { key: "GT", name: "Git Bash", type: "APP", path: "git-bash.exe", category: "开发", icon: "system-app-icon://git-bash.exe" },
+        { key: "ND", name: "Node.js", type: "APP", path: "node.exe", category: "开发", icon: "system-app-icon://node.exe" },
+        { key: "PY", name: "Python", type: "APP", path: "python.exe", category: "开发", icon: "system-app-icon://python.exe" },
+        { key: "WX", name: "微信", type: "APP", path: "WeChat.exe", category: "通讯", icon: "system-app-icon://WeChat.exe" },
+        { key: "QQ", name: "QQ", type: "APP", path: "QQ.exe", category: "通讯", icon: "system-app-icon://QQ.exe" },
+        { key: "DD", name: "钉钉", type: "APP", path: "DingTalk.exe", category: "通讯", icon: "system-app-icon://DingTalk.exe" },
+        { key: "TX", name: "腾讯会议", type: "APP", path: "wemeetapp.exe", category: "通讯", icon: "system-app-icon://wemeetapp.exe" },
+        { key: "OB", name: "Obsidian", type: "APP", path: "Obsidian.exe", category: "办公", icon: "system-app-icon://Obsidian.exe" },
+        { key: "NT", name: "记事本", type: "APP", path: "notepad.exe", category: "办公", icon: "system-app-icon://notepad.exe" },
+        { key: "XL", name: "Excel", type: "APP", path: "EXCEL.EXE", category: "办公", icon: "system-app-icon://EXCEL.EXE" },
+        { key: "PO", name: "PowerPoint", type: "APP", path: "POWERPNT.EXE", category: "办公", icon: "system-app-icon://POWERPNT.EXE" },
+        { key: "WD", name: "Word", type: "APP", path: "WINWORD.EXE", category: "办公", icon: "system-app-icon://WINWORD.EXE" },
+        { key: "PS", name: "Photoshop", type: "APP", path: "Photoshop.exe", category: "创作", icon: "system-app-icon://Photoshop.exe" },
+        { key: "AE", name: "After Effects", type: "APP", path: "AfterFX.exe", category: "创作", icon: "system-app-icon://AfterFX.exe" },
+        { key: "PR", name: "Premiere Pro", type: "APP", path: "Premiere Pro.exe", category: "创作", icon: "system-app-icon://Premiere Pro.exe" },
+        { key: "BL", name: "Blender", type: "APP", path: "blender.exe", category: "创作", icon: "system-app-icon://blender.exe" },
+        { key: "EX", name: "资源管理器", type: "APP", path: "explorer.exe", category: "系统", icon: "system-app-icon://explorer.exe" },
+        { key: "TM", name: "任务管理器", type: "APP", path: "Taskmgr.exe", category: "系统", icon: "system-app-icon://Taskmgr.exe" },
+        { key: "ST", name: "设置", type: "APP", path: "ms-settings:", category: "系统", icon: "system-app-icon://ms-settings" },
+        { key: "CP", name: "控制面板", type: "APP", path: "control.exe", category: "系统", icon: "system-app-icon://control.exe" },
+        { key: "SC", name: "截图工具", type: "APP", path: "SnippingTool.exe", category: "系统", icon: "system-app-icon://SnippingTool.exe" },
+        { key: "MU", name: "音乐", type: "APP", path: "music.exe", category: "娱乐", icon: "system-app-icon://music.exe" },
+        { key: "SP", name: "Spotify", type: "APP", path: "Spotify.exe", category: "娱乐", icon: "system-app-icon://Spotify.exe" },
+        { key: "SM", name: "Steam", type: "APP", path: "steam.exe", category: "娱乐", icon: "system-app-icon://steam.exe" },
+        { key: "DY", name: "抖音", type: "APP", path: "com.bytedance.douyin.desktop", category: "娱乐", icon: "system-app-icon://com.bytedance.douyin.desktop" }
+      ];
+      state.pickerCategory = "全部";
+      qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
+      if (!keepPickerOpen) closeAppPicker();
+    }
+
+    async function scanAppsFromPicker() {
+      await scanFrequentApps({ keepPickerOpen: true });
+      qs("appPicker").classList.add("open");
+      document.querySelector(".preview-wrap").classList.add("picker-open");
+      renderAppPickerList();
+      qs("pickerSearch").focus();
+    }
+
+    function getTargetAction(target) {
+      if (!target) return null;
+      if (target.kind === "opie") {
+        return state.rings[state.selectedRing].actions[Number(target.actionIndex)];
+      }
+      if (target.kind === "cs-app") {
+        const category = state.cs.categories[Number(target.categoryIndex)];
+        return category?.actions?.[Number(target.actionIndex)] || null;
+      }
+      return null;
+    }
+
+    function setTargetAction(target, app) {
+      const next = [app.key, app.name, app.type, app.path, app.category, app.icon, app.iconUrl || ""];
+      if (target.kind === "opie") {
+        state.rings[state.selectedRing].actions[Number(target.actionIndex)] = next;
+      }
+      if (target.kind === "cs-app") {
+        state.cs.categories[Number(target.categoryIndex)].actions[Number(target.actionIndex)] = next;
+      }
+    }
+
+    function workflowKey(name, index) {
+      const text = (name || "").trim();
+      return (text ? text.slice(0, 2) : `W${index + 1}`).toUpperCase();
+    }
+
+    function ensureCsCategory(index, name = "未命名") {
+      if (!state.cs.categories[index]) {
+        const colors = ["#3fb7ff", "#71e0a3", "#f2b84b", "#f06f6f", "#b48cff", "#4fd1c5", "#f78fb3", "#9cc95f"];
+        state.cs.categories[index] = {
+          key: workflowKey(name, index),
+          name,
+          color: colors[index % colors.length],
+          actions: []
+        };
+      }
+      return state.cs.categories[index];
+    }
+
+    function openAppPicker(target) {
+      state.pickerTarget = target;
+      state.pickerCategory = "全部";
+      const action = getTargetAction(target);
+      qs("pickerTitle").textContent = "选择应用";
+      qs("pickerSubtitle").textContent = action ? `替换：${action[1]}` : "替换当前扇面";
+      qs("pickerSearch").value = "";
+      qs("appPicker").classList.add("open");
+      document.querySelector(".preview-wrap").classList.add("picker-open");
+      renderAppPickerList();
+      qs("pickerSearch").focus();
+    }
+
+    function closeAppPicker() {
+      state.pickerTarget = null;
+      qs("appPicker").classList.remove("open");
+      document.querySelector(".preview-wrap").classList.remove("picker-open");
+    }
+
+    function enablePickerDrag() {
+      const picker = qs("appPicker");
+      const head = picker.querySelector(".picker-head");
+      let dragging = null;
+      const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+      head.addEventListener("pointerdown", e => {
+        if (e.button !== 0) return;
+        if (e.target.closest("button")) return;
+        const rect = picker.getBoundingClientRect();
+        dragging = {
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top
+        };
+        picker.setPointerCapture(e.pointerId);
+        picker.style.setProperty("--picker-offset-x", "0px");
+        picker.style.setProperty("--picker-left", `${rect.left}px`);
+        picker.style.setProperty("--picker-top", `${rect.top}px`);
+      });
+      head.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        if ((e.buttons & 1) !== 1) {
+          dragging = null;
+          return;
+        }
+        const rect = picker.getBoundingClientRect();
+        const x = clamp(e.clientX - dragging.offsetX, 12, window.innerWidth - rect.width - 12);
+        const y = clamp(e.clientY - dragging.offsetY, 12, window.innerHeight - Math.min(rect.height, window.innerHeight - 24) - 12);
+        picker.style.setProperty("--picker-left", `${x}px`);
+        picker.style.setProperty("--picker-top", `${y}px`);
+      });
+      const stop = e => {
+        if (!dragging) return;
+        dragging = null;
+        try { picker.releasePointerCapture(e.pointerId); } catch {}
+      };
+      head.addEventListener("pointerup", stop);
+      head.addEventListener("pointercancel", stop);
+      head.addEventListener("lostpointercapture", () => { dragging = null; });
+    }
+
+    function renderAppPickerList() {
+      const list = qs("pickerList");
+      const cats = qs("pickerCats");
+      const keyword = qs("pickerSearch").value.trim().toLowerCase();
+      const categories = ["全部", ...Array.from(new Set(state.scannedApps.map((app) => app.category || "未分类")))];
+      cats.innerHTML = "";
+      categories.forEach((category) => {
+        const chip = document.createElement("button");
+        chip.className = `cat-chip ${state.pickerCategory === category ? "active" : ""}`;
+        chip.type = "button";
+        const count = category === "全部"
+          ? state.scannedApps.length
+          : state.scannedApps.filter((app) => app.category === category).length;
+        chip.textContent = `${category} ${count}`;
+        chip.addEventListener("click", () => {
+          state.pickerCategory = category;
+          renderAppPickerList();
+        });
+        cats.appendChild(chip);
+      });
+      const apps = state.scannedApps.filter((app) =>
+        (state.pickerCategory === "全部" || app.category === state.pickerCategory)
+        && `${app.key} ${app.name} ${app.path} ${app.category}`.toLowerCase().includes(keyword)
+      );
+      list.innerHTML = "";
+      if (!apps.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-picker";
+        empty.textContent = state.scannedApps.length ? "没有匹配的应用" : "还没有扫描结果，可以使用右侧自定义选择";
+        list.appendChild(empty);
+        return;
+      }
+      let lastCategory = "";
+      apps.forEach((app) => {
+        if (state.pickerCategory === "全部" && app.category !== lastCategory) {
+          lastCategory = app.category;
+          const title = document.createElement("div");
+          title.className = "category-title";
+          title.textContent = app.category || "未分类";
+          list.appendChild(title);
+        }
+        const button = document.createElement("button");
+        button.className = "picker-app";
+        button.type = "button";
+        const icon = document.createElement("span");
+        icon.className = `app-icon ${app.iconUrl ? "has-real-icon" : ""}`;
+        icon.title = app.icon || "待接入真实图标";
+        if (app.iconUrl) {
+          const img = document.createElement("img");
+          img.src = app.iconUrl;
+          img.alt = "";
+          icon.appendChild(img);
+        }
+        const text = document.createElement("span");
+        text.innerHTML = `<span class="name"></span><span class="meta"></span>`;
+        text.querySelector(".name").textContent = app.name;
+        text.querySelector(".meta").textContent = app.path;
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = app.category;
+        button.append(icon, text, tag);
+        button.addEventListener("click", () => {
+          setTargetAction(state.pickerTarget, app);
+          closeAppPicker();
+          render();
+        });
+        list.appendChild(button);
+      });
+    }
+
+    function renderSystemApps() {
+      const grid = qs("systemAppGrid");
+      grid.innerHTML = "";
+      systemApps.forEach((app) => {
+        const button = document.createElement("button");
+        button.className = "system-app-btn";
+        button.type = "button";
+        const icon = document.createElement("span");
+        icon.className = `app-icon ${app.iconUrl ? "has-real-icon" : ""}`;
+        if (app.iconUrl) {
+          const img = document.createElement("img");
+          img.src = app.iconUrl;
+          img.alt = "";
+          icon.appendChild(img);
+        }
+        const label = document.createElement("span");
+        label.textContent = app.name;
+        button.append(icon, label);
+        button.addEventListener("click", () => {
+          setTargetAction(state.pickerTarget, app);
+          closeAppPicker();
+          render();
+        });
+        grid.appendChild(button);
+      });
+    }
+
+    async function loadSavedConfig() {
+      if (!window.radialDock?.loadConfig) return;
+      const config = await window.radialDock.loadConfig();
+      if (!config) return;
+      Object.assign(state, config, {
+        scannedApps: state.scannedApps,
+        pickerTarget: null,
+        pickerCategory: "全部"
+      });
+      if (!["hold", "click"].includes(state.triggerMode)) state.triggerMode = "hold";
+    }
+
+    async function loadSystemApps() {
+      if (!window.radialDock?.systemApps) return;
+      const apps = await window.radialDock.systemApps();
+      if (Array.isArray(apps) && apps.length) {
+        systemApps = apps;
+        renderSystemApps();
+      }
+    }
+
+    async function saveConfig() {
+      const config = JSON.parse(JSON.stringify(state));
+      config.pickerTarget = null;
+      config.scannedApps = [];
+      await window.radialDock?.saveConfig?.(config);
+      qs("scanStatus").textContent = "设定已保存";
+      await renderShortcutStatus();
+    }
+
+    function formatShortcutStatus(status) {
+      if (!Array.isArray(status) || !status.length) return "未检测到注册状态";
+      return status.map((item) => {
+        const reason = item.reason === "mouse-hook-failed" ? "鼠标监听失败" : "注册失败";
+        return `${item.label} ${item.accelerator || "未设置"}: ${item.registered ? "已注册" : reason}`;
+      }).join(" / ");
+    }
+
+    async function renderShortcutStatus(status) {
+      const next = status || await window.radialDock?.shortcutStatus?.();
+      qs("shortcutStatus").textContent = formatShortcutStatus(next);
+    }
+
+    async function chooseCustomAppFile() {
+      if (window.radialDock?.chooseApp) {
+        const app = await window.radialDock.chooseApp();
+        if (!app) return;
+        if (!state.scannedApps.some((item) => item.name === app.name && item.path === app.path)) {
+          state.scannedApps.push(app);
+        }
+        setTargetAction(state.pickerTarget, app);
+        closeAppPicker();
+        render();
+        qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
+        return;
+      }
+      qs("customFile").click();
+    }
+
+    function applyCustomFile(file) {
+      if (!file) return;
+      const name = file.name.replace(/\.(exe|lnk|bat|cmd|ps1)$/i, "");
+      const app = {
+        key: name.slice(0, 2).toUpperCase(),
+        name,
+        type: "APP",
+        path: file.name,
+        category: "自定义",
+        icon: `system-app-icon://${file.name}`
+      };
+      if (!state.scannedApps.some((item) => item.name === app.name && item.path === app.path)) {
+        state.scannedApps.push(app);
+      }
+      setTargetAction(state.pickerTarget, app);
+      closeAppPicker();
+      render();
+      qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
+    }
+
+    function renderPanelTitle() {
+      qs("propHeading").textContent = state.mode === "cs" ? "双环菜单调整" : "单环菜单调整";
+      qs("propMode").textContent = state.mode === "cs" ? "双环菜单" : "单环菜单";
+    }
+
+    function renderI18n() {
+      const dict = labels[state.language];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function render() {
+      setCss();
+      renderI18n();
+      svg.innerHTML = "";
+      document.body.classList.toggle("mode-opie", state.mode === "opie");
+      document.body.classList.toggle("mode-cs", state.mode === "cs");
+      document.body.classList.toggle("single-circle", state.mode === "opie" && state.singleRingStyle === "circle");
+      document.body.classList.remove("cs-outer-focus");
+      qs("opieTab").classList.toggle("active", state.mode === "opie");
+      qs("csTab").classList.toggle("active", state.mode === "cs");
+      qs("language").value = state.language;
+      qs("theme").value = state.theme;
+      if (state.scannedApps.length) {
+        qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
+      }
+      qs("hubHotkey").value = state.globalHotkey;
+      qs("globalHotkey").textContent = state.globalHotkey;
+      qs("csHotkey").value = state.cs.hotkey;
+      qs("csHotkeyMeta").textContent = state.cs.hotkey;
+      qs("accentColor").value = state.accent;
+      qs("sliceColor").value = state.sliceColor;
+      qs("triggerMode").value = state.triggerMode;
+      qs("displayStyle").value = state.displayStyle;
+      qs("animationSpeed").value = state.animationSpeed;
+      qs("animationSpeedValue").textContent = `${state.animationSpeed}%`;
+      qs("singleRingStyle").value = state.singleRingStyle;
+      qs("showItemNames").checked = state.showItemNames;
+      qs("enablePages").checked = state.enablePages;
+      qs("maxPerPage").value = state.maxPerPage;
+      qs("innerSliceLimit").value = state.cs.innerLimit;
+      qs("outerSliceLimit").value = state.cs.outerLimit;
+      if (document.activeElement !== qs("currentWorkflowName")) {
+        qs("currentWorkflowName").value = state.cs.categories[state.cs.selected]?.name || "未设定";
+      }
+      qs("ringRadius").value = state.radius;
+      qs("statTrigger").textContent = qs("triggerMode").selectedOptions[0].textContent;
+      qs("statDisplay").textContent = qs("displayStyle").selectedOptions[0].textContent;
+      document.body.classList.remove("style-instant", "style-fade", "style-radial", "style-slice", "style-dual");
+      document.body.classList.add(`style-${state.displayStyle}`);
+      document.querySelector(".preview-shell").dataset.display = `展示方式：${qs("displayStyle").selectedOptions[0].textContent}`;
+      qs("statMode").textContent = state.mode === "cs" ? "双环菜单" : "单环菜单";
+      renderNav();
+      if (state.mode === "cs") renderCs();
+      else renderOpie();
+      renderPanelTitle();
+    }
+
+    function bind() {
+      const showOpie = () => {
+        state.mode = "opie";
+        state.page = 0;
+        closeAppPicker();
+        render();
+      };
+      const showCs = () => {
+        state.mode = "cs";
+        state.page = 0;
+        closeAppPicker();
+        render();
+      };
+      qs("opieTab").addEventListener("click", showOpie);
+      qs("csTab").addEventListener("click", showCs);
+      document.querySelectorAll('.nav-item[data-view="cs"]').forEach((button) => {
+        button.addEventListener("click", showCs);
+      });
+      qs("prevPage").addEventListener("click", () => { state.page = Math.max(0, state.page - 1); render(); });
+      qs("nextPage").addEventListener("click", () => { state.page += 1; render(); });
+      qs("simulateBtn").addEventListener("click", () => {
+        document.querySelector(".preview-shell").animate([
+          { transform: "scale(.9)", opacity: .2 },
+          { transform: "scale(1.03)", opacity: 1 },
+          { transform: "scale(1)", opacity: 1 }
+        ], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+      });
+      attachHotkeyCapture(qs("hubHotkey"), () => state.globalHotkey, (value) => {
+        const conflict = hotkeyConflict(value, "hub");
+        if (conflict) {
+          showHotkeyConflict(value, conflict);
+          qs("hubHotkey").value = state.globalHotkey;
+          return;
+        }
+        state.globalHotkey = value;
+        qs("globalHotkey").textContent = value;
+        saveConfig();
+      });
+      attachHotkeyCapture(qs("csHotkey"), () => state.cs.hotkey, (value) => {
+        const conflict = hotkeyConflict(value, "cs");
+        if (conflict) {
+          showHotkeyConflict(value, conflict);
+          qs("csHotkey").value = state.cs.hotkey;
+          return;
+        }
+        state.cs.hotkey = value;
+        qs("csHotkeyMeta").textContent = value;
+        if (state.mode === "cs") qs("statHotkey").textContent = value;
+        saveConfig();
+      });
+      qs("pickerClose").addEventListener("click", closeAppPicker);
+      enablePickerDrag();
+      qs("pickerSearch").addEventListener("input", renderAppPickerList);
+      renderSystemApps();
+      loadSystemApps();
+      qs("browseCustomApp").addEventListener("click", chooseCustomAppFile);
+      qs("pickerScanAppsBtn").addEventListener("click", scanAppsFromPicker);
+      qs("customFile").addEventListener("change", e => applyCustomFile(e.target.files?.[0]));
+      qs("language").addEventListener("change", e => { state.language = e.target.value; render(); });
+      qs("theme").addEventListener("change", e => { state.theme = e.target.value; render(); });
+      qs("accentColor").addEventListener("input", e => { state.accent = e.target.value; render(); });
+      qs("sliceColor").addEventListener("input", e => { state.sliceColor = e.target.value; render(); });
+      qs("triggerMode").addEventListener("change", e => { state.triggerMode = e.target.value; render(); });
+      qs("displayStyle").addEventListener("change", e => { state.displayStyle = e.target.value; render(); });
+      qs("animationSpeed").addEventListener("input", e => {
+        state.animationSpeed = Math.max(50, Math.min(200, Number(e.target.value || 100)));
+        qs("animationSpeedValue").textContent = `${state.animationSpeed}%`;
+        render();
+      });
+      qs("singleRingStyle").addEventListener("change", e => { state.singleRingStyle = e.target.value; render(); });
+      qs("showItemNames").addEventListener("change", e => { state.showItemNames = e.target.checked; render(); });
+      qs("enablePages").addEventListener("change", e => { state.enablePages = e.target.checked; state.page = 0; render(); });
+      qs("maxPerPage").addEventListener("input", e => { state.maxPerPage = Math.max(4, Math.min(10, Number(e.target.value || 8))); state.page = 0; render(); });
+      qs("currentWorkflowName").addEventListener("input", e => {
+        const category = ensureCsCategory(state.cs.selected, e.target.value.trim() || "未命名");
+        category.name = e.target.value.trim() || "未命名";
+        category.key = workflowKey(category.name, state.cs.selected);
+        render();
+      });
+      qs("innerSliceLimit").addEventListener("input", e => { state.cs.innerLimit = Math.max(3, Math.min(8, Number(e.target.value || 6))); render(); });
+      qs("outerSliceLimit").addEventListener("input", e => { state.cs.outerLimit = Math.max(4, Math.min(16, Number(e.target.value || 10))); render(); });
+      qs("ringRadius").addEventListener("input", e => { state.radius = Math.max(150, Math.min(270, Number(e.target.value || 230))); render(); });
+      qs("scanAppsBtn").addEventListener("click", scanFrequentApps);
+      qs("saveConfigBtn").addEventListener("click", saveConfig);
+      qs("testLauncherBtn").addEventListener("click", () => window.radialDock?.testLauncher?.());
+      window.radialDock?.onShortcutStatus?.(renderShortcutStatus);
+      qs("addRingBtn").addEventListener("click", () => {
+        const n = state.rings.length + 1;
+        state.rings.push({ name: `自定义 Ring ${n}`, hotkey: `Alt + ${n}`, layout: "paged", actions: [["APP", "新应用", "APP"], ["WEB", "网址", "Web"], ["DIR", "文件夹", "Folder"], ["KEY", "快捷键", "Hotkey"]] });
+        state.selectedRing = state.rings.length - 1;
+        state.mode = "opie";
+        render();
+      });
+      document.querySelectorAll(".swatch").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [accent, slice] = btn.dataset.preset.split(",");
+          state.accent = accent;
+          state.sliceColor = slice;
+          render();
+        });
+      });
+      svg.addEventListener("click", e => {
+        const slice = e.target.closest(".slice");
+        if (!slice) return;
+        const kind = slice.dataset.kind;
+        if (kind === "cs-category") {
+          state.cs.selected = Number(slice.dataset.categoryIndex);
+          render();
+          return;
+        }
+        if (kind === "cs-category-empty") {
+          state.cs.selected = Number(slice.dataset.categoryIndex);
+          render();
+          qs("currentWorkflowName").focus();
+          qs("currentWorkflowName").select();
+          return;
+        }
+        if (kind === "page") {
+          state.page += 1;
+          render();
+          return;
+        }
+        if (kind === "opie") {
+          openAppPicker({ kind, actionIndex: Number(slice.dataset.actionIndex) });
+          return;
+        }
+        if (kind === "cs-app") {
+          openAppPicker({
+            kind,
+            categoryIndex: Number(slice.dataset.categoryIndex),
+            actionIndex: Number(slice.dataset.actionIndex)
+          });
+          return;
+        }
+        if (kind === "cs-app-empty") {
+          const categoryIndex = Number(slice.dataset.categoryIndex);
+          ensureCsCategory(categoryIndex);
+          state.cs.selected = categoryIndex;
+          openAppPicker({
+            kind: "cs-app",
+            categoryIndex,
+            actionIndex: Number(slice.dataset.actionIndex)
+          });
+        }
+      });
+      svg.addEventListener("pointerover", e => {
+        const slice = e.target.closest(".slice");
+        if (state.mode === "cs" && slice?.classList.contains("cs-outer")) {
+          document.body.classList.add("cs-outer-focus");
+        }
+      });
+      svg.addEventListener("pointerout", e => {
+        if (state.mode !== "cs") return;
+        const nextSlice = e.relatedTarget?.closest?.(".slice");
+        if (!nextSlice || nextSlice.classList.contains("cs-inner")) {
+          document.body.classList.remove("cs-outer-focus");
+        }
+      });
+    }
+
+    bind();
+    loadSavedConfig().finally(() => {
+      render();
+      renderShortcutStatus();
+    });
+  </script>
+</body>
+</html>
