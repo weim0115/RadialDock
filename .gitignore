@@ -18,3 +18,4 @@ icons/
 
 # Local test output
 self-test-result.json
+dist/

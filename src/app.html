@@ -170,6 +170,19 @@
       font-weight: 750;
     }
 
+    .shortcut-status-field .compact-section-head b {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .shortcut-status-field.collapsed #shortcutStatus {
+      min-height: 34px;
+      max-height: 34px;
+      overflow: hidden;
+      white-space: nowrap !important;
+      text-overflow: ellipsis;
+    }
+
     .side-input,
     .side-select {
       width: 100%;
@@ -770,9 +783,43 @@
       border-top: 1px solid var(--line);
     }
 
+    .compact-section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .compact-section-head b,
     .system-apps b {
       font-size: 12px;
       color: var(--muted);
+    }
+
+    .mini-toggle,
+    .mini-action,
+    .workflow-add-app {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .mini-toggle,
+    .mini-action {
+      height: 26px;
+      padding: 0 8px;
+    }
+
+    .mini-toggle:hover,
+    .mini-action:hover,
+    .workflow-add-app:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+      background: color-mix(in srgb, var(--accent) 12%, var(--panel));
     }
 
     .system-app-grid {
@@ -800,17 +847,178 @@
       background: color-mix(in srgb, var(--accent) 12%, var(--panel));
     }
 
+    .workflow-section {
+      display: grid;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .workflow-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .workflow-card {
+      display: grid;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      padding: 8px;
+    }
+
+    .workflow-card-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .workflow-name {
+      width: 100%;
+      height: 28px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--text);
+      padding: 0 4px;
+      outline: 0;
+      font-size: 12px;
+      font-weight: 800;
+      min-width: 0;
+    }
+
+    .workflow-name:focus {
+      background: var(--panel-2);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 58%, var(--line));
+    }
+
+    .workflow-icons {
+      display: grid;
+      grid-template-columns: repeat(6, 28px);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .workflow-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 10px;
+      font-weight: 850;
+      position: relative;
+      overflow: visible;
+    }
+
+    .workflow-icon img {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+
+    .workflow-icon-remove {
+      position: absolute;
+      top: -7px;
+      right: -7px;
+      width: 17px;
+      height: 17px;
+      display: grid;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, #ff8f8f 70%, var(--line));
+      border-radius: 999px;
+      background: var(--panel);
+      color: #ff8f8f;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      opacity: 0;
+      transform: scale(.82);
+      transition: opacity .12s ease, transform .12s ease;
+      z-index: 2;
+    }
+
+    .workflow-icon:hover .workflow-icon-remove,
+    .workflow-icon:focus-within .workflow-icon-remove {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .workflow-choice {
+      position: absolute;
+      inset: 72px 18px auto auto;
+      width: min(300px, calc(100% - 36px));
+      display: grid;
+      gap: 8px;
+      border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel) 98%, transparent);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      z-index: 3;
+    }
+
+    .workflow-choice-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .workflow-choice-list {
+      display: grid;
+      gap: 6px;
+    }
+
+    .workflow-choice-item {
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      padding: 0 10px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .workflow-choice-item:hover {
+      border-color: color-mix(in srgb, var(--accent) 58%, var(--line));
+      background: color-mix(in srgb, var(--accent) 12%, var(--panel-2));
+    }
+
+    .workflow-empty {
+      color: var(--muted);
+      font-size: 11px;
+      border: 1px dashed var(--line);
+      border-radius: 6px;
+      padding: 7px;
+    }
+
     .picker-list {
       display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
       overflow: auto;
       padding-right: 2px;
       grid-column: 1 / 2;
+      max-height: min(500px, calc(100vh - 360px));
+      align-content: start;
     }
 
     .picker-app {
       display: grid;
-      grid-template-columns: 42px minmax(0, 1fr) auto;
+      grid-template-columns: 42px minmax(0, 1fr) 34px;
       align-items: center;
       gap: 12px;
       min-height: 54px;
@@ -820,6 +1028,40 @@
       padding: 8px 10px;
       cursor: pointer;
       text-align: left;
+    }
+
+    .picker-app > span:nth-child(2) {
+      min-width: 0;
+      display: block;
+    }
+
+    .picker-app .name,
+    .picker-app .meta {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .picker-app .meta {
+      margin-top: 3px;
+      font-size: 10px;
+    }
+
+    .picker-app .tag {
+      max-width: 54px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .workflow-add-app {
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      color: var(--accent);
+      line-height: 1;
     }
 
     .picker-app:hover {
@@ -873,6 +1115,7 @@
       color: var(--muted);
       font-size: 12px;
       font-weight: 850;
+      grid-column: 1 / -1;
     }
 
     .empty-picker {
@@ -882,6 +1125,7 @@
       padding: 18px 12px;
       text-align: center;
       font-size: 13px;
+      grid-column: 1 / -1;
     }
 
     .prop-title {
@@ -1141,8 +1385,19 @@
             <button class="tool-btn" id="browseCustomApp" style="width:100%">选择本机应用</button>
             <button class="tool-btn" id="pickerScanAppsBtn" style="width:100%">扫描电脑</button>
             <div class="system-apps">
-              <b>系统应用</b>
+              <div class="compact-section-head">
+                <b>系统应用</b>
+                <button class="mini-toggle" id="toggleSystemApps" type="button" title="展开或收起系统应用">展开</button>
+              </div>
               <div class="system-app-grid" id="systemAppGrid"></div>
+            </div>
+            <div class="workflow-section">
+              <div class="compact-section-head">
+                <b>工作流</b>
+                <button class="mini-toggle" id="toggleWorkflows" type="button" title="展开或收起工作流设置">收起</button>
+              </div>
+              <button class="tool-btn" id="createWorkflowBtn" type="button" style="width:100%">创建工作流</button>
+              <div class="workflow-list" id="workflowList"></div>
             </div>
           </div>
           <div class="picker-list" id="pickerList"></div>
@@ -1166,8 +1421,11 @@
         <button class="tool-btn" id="saveConfigBtn" style="width:100%">保存设定</button>
         <button class="tool-btn" id="testLauncherBtn" style="width:100%">测试呼出</button>
       </div>
-      <div class="side-field" style="margin-bottom:14px">
-        <label>快捷键状态</label>
+      <div class="side-field shortcut-status-field collapsed" id="shortcutStatusField" style="margin-bottom:14px">
+        <div class="compact-section-head">
+          <b>快捷键状态</b>
+          <button class="mini-toggle" id="shortcutStatusToggle" type="button" title="展开或收起快捷键状态">展开</button>
+        </div>
         <div class="side-input" id="shortcutStatus" style="height:auto; min-height:34px; display:flex; align-items:center; line-height:1.5; white-space:normal">检测中</div>
       </div>
 
@@ -1239,6 +1497,10 @@
         <div class="toggle-row">
           <span>显示名字</span>
           <label class="switch"><input id="showItemNames" type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="field single-limit">
+          <label>当前单环名称</label>
+          <input id="currentRingName" type="text" maxlength="18" placeholder="单环菜单名称" />
         </div>
         <div class="field dual-limit">
           <label>当前工作流名称</label>
@@ -1342,6 +1604,10 @@
       scannedApps: [],
       pickerTarget: null,
       pickerCategory: "全部",
+      pickerSystemCollapsed: true,
+      pickerWorkflowsCollapsed: false,
+      shortcutStatusCollapsed: true,
+      workflows: [],
       language: "zh",
       theme: "dark",
       accent: "#3fb7ff",
@@ -1756,8 +2022,8 @@
           innerR: 94,
           outerR: Number(state.radius),
           color: item ? (i % 2 ? "var(--slice-2)" : "var(--slice)") : "color-mix(in srgb, var(--slice) 45%, transparent)",
-          label: item ? item[1] : "未设定",
-          key: item ? item[0] : "+",
+          label: item ? displayActionName(item) : "未设定",
+          key: item ? displayActionKey(item) : "+",
           index: i,
           hot: false,
           target: { kind: "opie", actionIndex },
@@ -1824,8 +2090,8 @@
           innerR: 174,
           outerR: Number(state.radius) + 36,
           color: item ? (i % 2 ? shiftColor(selected.color, -52) : "var(--slice-2)") : "color-mix(in srgb, var(--slice) 45%, transparent)",
-          label: item ? item[1] : "未设定",
-          key: item ? item[0] : "+",
+          label: item ? displayActionName(item) : "未设定",
+          key: item ? displayActionKey(item) : "+",
           index: i,
           hot: false,
           target: selected
@@ -1858,15 +2124,13 @@
         ico.className = "ico";
         ico.textContent = String(i + 1);
         const info = document.createElement("span");
-        const nameInput = document.createElement("input");
-        nameInput.className = "ring-name-inline";
-        nameInput.type = "text";
-        nameInput.value = displayMenuName(ring.name);
-        nameInput.title = "直接修改单环菜单名称";
+        const nameLabel = document.createElement("span");
+        nameLabel.className = "name";
+        nameLabel.textContent = displayMenuName(ring.name);
         const meta = document.createElement("span");
         meta.className = "meta";
         meta.textContent = ring.hotkey;
-        info.append(nameInput, meta);
+        info.append(nameLabel, meta);
         const tag = document.createElement("span");
         tag.className = "tag";
         tag.textContent = String(ring.actions.length);
@@ -1877,32 +2141,12 @@
           state.page = 0;
           render();
         };
-        btn.addEventListener("click", (event) => {
-          if (event.target === nameInput) return;
-          selectRing();
-        });
+        btn.addEventListener("click", selectRing);
         btn.addEventListener("keydown", (event) => {
-          if (event.target === nameInput) return;
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
             selectRing();
           }
-        });
-        nameInput.addEventListener("click", (event) => event.stopPropagation());
-        nameInput.addEventListener("keydown", (event) => {
-          event.stopPropagation();
-          if (event.key === "Enter") nameInput.blur();
-          if (event.key === "Escape") {
-            nameInput.value = displayMenuName(state.rings[i].name);
-            nameInput.blur();
-          }
-        });
-        nameInput.addEventListener("blur", () => {
-          const next = displayMenuName(nameInput.value);
-          nameInput.value = next;
-          state.rings[i].name = next;
-          if (state.mode === "opie" && state.selectedRing === i) render();
-          saveConfig();
         });
         const hotkey = document.createElement("input");
         hotkey.className = "side-input ring-hotkey-inline";
@@ -2034,6 +2278,257 @@
       }
     }
 
+    function appToAction(app) {
+      return [app.key, app.name, app.type, app.path, app.category, app.icon, app.iconUrl || ""];
+    }
+
+    function displayActionName(action) {
+      if (Array.isArray(action) && action[2] === "WORKFLOW") {
+        const workflow = state.workflows?.find((item) => item.id === action[3]);
+        return workflow?.name || action[1] || "工作流";
+      }
+      return Array.isArray(action) ? action[1] : "未设定";
+    }
+
+    function displayActionKey(action) {
+      if (Array.isArray(action) && action[2] === "WORKFLOW") {
+        const workflow = state.workflows?.find((item) => item.id === action[3]);
+        return workflow?.key || action[0] || "WF";
+      }
+      return Array.isArray(action) ? action[0] : "+";
+    }
+
+    function workflowAction(workflow) {
+      return [workflow.key || "WF", workflow.name || "工作流", "WORKFLOW", workflow.id, "工作流", "", ""];
+    }
+
+    function ensureWorkflow() {
+      if (!Array.isArray(state.workflows)) state.workflows = [];
+      if (!state.workflows.length) return createWorkflow();
+      return state.workflows[0];
+    }
+
+    function createWorkflow() {
+      if (!Array.isArray(state.workflows)) state.workflows = [];
+      const index = state.workflows.length + 1;
+      const workflow = {
+        id: `wf-${Date.now()}-${index}`,
+        key: `WF${index}`,
+        name: `工作流${index}`,
+        collapsed: false,
+        delay: 800,
+        actions: []
+      };
+      state.workflows.push(workflow);
+      renderWorkflows();
+      return workflow;
+    }
+
+    function closeWorkflowChoice() {
+      qs("workflowChoice")?.remove();
+    }
+
+    function addAppToWorkflowTarget(app, workflow) {
+      if (!workflow) return;
+      if (!Array.isArray(workflow.actions)) workflow.actions = [];
+      workflow.actions.push(appToAction(app));
+      workflow.collapsed = false;
+      state.pickerWorkflowsCollapsed = false;
+      closeWorkflowChoice();
+      renderWorkflows();
+      saveConfig();
+    }
+
+    function chooseWorkflowForApp(app) {
+      if (!Array.isArray(state.workflows)) state.workflows = [];
+      if (!state.workflows.length) return createWorkflow();
+      if (state.workflows.length === 1) return state.workflows[0];
+      return null;
+    }
+
+    function showWorkflowChoice(app) {
+      closeWorkflowChoice();
+      const picker = qs("appPicker");
+      const panel = document.createElement("div");
+      panel.className = "workflow-choice";
+      panel.id = "workflowChoice";
+
+      const head = document.createElement("div");
+      head.className = "workflow-choice-head";
+      const title = document.createElement("span");
+      title.textContent = "\u6dfb\u52a0\u5230\u54ea\u4e2a\u5de5\u4f5c\u6d41";
+      const close = document.createElement("button");
+      close.className = "mini-action";
+      close.type = "button";
+      close.textContent = "\u53d6\u6d88";
+      close.addEventListener("click", closeWorkflowChoice);
+      head.append(title, close);
+
+      const list = document.createElement("div");
+      list.className = "workflow-choice-list";
+      state.workflows.forEach((workflow, index) => {
+        const item = document.createElement("button");
+        item.className = "workflow-choice-item";
+        item.type = "button";
+        const name = workflow.name || "\u5de5\u4f5c\u6d41" + (index + 1);
+        item.textContent = name;
+        item.title = "\u52a0\u5165\uff1a" + name;
+        item.addEventListener("click", () => addAppToWorkflowTarget(app, workflow));
+        list.appendChild(item);
+      });
+
+      panel.append(head, list);
+      picker.appendChild(panel);
+    }
+
+    function addAppToWorkflow(app) {
+      const workflow = chooseWorkflowForApp(app);
+      if (!workflow) {
+        showWorkflowChoice(app);
+        return;
+      }
+      addAppToWorkflowTarget(app, workflow);
+    }
+
+    function bindWorkflowToTarget(workflow) {
+      if (!state.pickerTarget) return;
+      setTargetAction(state.pickerTarget, {
+        key: workflow.key || "WF",
+        name: workflow.name,
+        type: "WORKFLOW",
+        path: workflow.id,
+        category: "工作流",
+        icon: "",
+        iconUrl: ""
+      });
+      closeAppPicker();
+      render();
+    }
+
+    function removeWorkflowAction(workflow, actionIndex) {
+      if (!workflow || !Array.isArray(workflow.actions)) return;
+      workflow.actions.splice(actionIndex, 1);
+      renderWorkflows();
+      saveConfig();
+    }
+
+    function renderWorkflowIcon(action, index, workflow) {
+      const item = Array.isArray(action) ? {
+        key: action[0] || "",
+        name: action[1] || "\u5e94\u7528",
+        path: action[3] || "",
+        iconUrl: action[6] || ""
+      } : action;
+      const icon = document.createElement("span");
+      icon.className = "workflow-icon";
+      icon.title = (item.name || "\u5e94\u7528") + "\n" + (item.path || "");
+      if (item.iconUrl) {
+        const img = document.createElement("img");
+        img.src = item.iconUrl;
+        img.alt = "";
+        icon.appendChild(img);
+      } else {
+        icon.textContent = item.key || String(index + 1);
+      }
+      const remove = document.createElement("button");
+      remove.className = "workflow-icon-remove";
+      remove.type = "button";
+      remove.textContent = "\u00d7";
+      remove.title = "\u5220\u9664\u8fd9\u4e2a\u5e94\u7528";
+      remove.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeWorkflowAction(workflow, index);
+      });
+      icon.appendChild(remove);
+      return icon;
+    }
+
+    function renderWorkflows() {
+      const list = qs("workflowList");
+      if (!list) return;
+      const collapsed = !!state.pickerWorkflowsCollapsed;
+      qs("toggleWorkflows").textContent = collapsed ? "展开" : "收起";
+      qs("createWorkflowBtn").style.display = collapsed ? "none" : "";
+      list.style.display = collapsed ? "none" : "grid";
+      list.innerHTML = "";
+      if (collapsed) return;
+      if (!Array.isArray(state.workflows)) state.workflows = [];
+      if (!state.workflows.length) {
+        const empty = document.createElement("div");
+        empty.className = "workflow-empty";
+        empty.textContent = "还没有工作流，点击上方创建。";
+        list.appendChild(empty);
+        return;
+      }
+      state.workflows.forEach((workflow, workflowIndex) => {
+        const card = document.createElement("div");
+        card.className = "workflow-card";
+        const head = document.createElement("div");
+        head.className = "workflow-card-head";
+        const name = document.createElement("input");
+        name.className = "workflow-name";
+        name.value = workflow.name || `工作流${workflowIndex + 1}`;
+        name.title = "点击修改工作流名称";
+        name.addEventListener("input", () => {
+          workflow.name = name.value.trim() || `工作流${workflowIndex + 1}`;
+          workflow.key = workflow.name.slice(0, 2).toUpperCase() || `WF${workflowIndex + 1}`;
+          render();
+        });
+        name.addEventListener("blur", saveConfig);
+        const toggle = document.createElement("button");
+        toggle.className = "mini-action";
+        toggle.type = "button";
+        toggle.textContent = workflow.collapsed ? "展开" : "缩小";
+        toggle.title = "展开或缩小当前工作流";
+        toggle.addEventListener("click", () => {
+          workflow.collapsed = !workflow.collapsed;
+          renderWorkflows();
+          saveConfig();
+        });
+        const remove = document.createElement("button");
+        remove.className = "mini-action";
+        remove.type = "button";
+        remove.textContent = "删除";
+        remove.title = "删除当前工作流";
+        remove.addEventListener("click", () => {
+          state.workflows.splice(workflowIndex, 1);
+          renderWorkflows();
+          saveConfig();
+        });
+        head.append(name, toggle, remove);
+        card.appendChild(head);
+        if (workflow.collapsed) {
+          const summary = document.createElement("button");
+          summary.className = "mini-action";
+          summary.type = "button";
+          summary.textContent = `${workflow.actions.length} 个应用 · 点击绑定到扇面`;
+          summary.title = "将这个工作流绑定到当前扇面";
+          summary.addEventListener("click", () => bindWorkflowToTarget(workflow));
+          card.appendChild(summary);
+        } else if (workflow.actions.length) {
+          const icons = document.createElement("div");
+          icons.className = "workflow-icons";
+          workflow.actions.forEach((action, index) => icons.appendChild(renderWorkflowIcon(action, index, workflow)));
+          icons.title = "点击工作流标题下方按钮可绑定到当前扇面";
+          card.appendChild(icons);
+          const bind = document.createElement("button");
+          bind.className = "mini-action";
+          bind.type = "button";
+          bind.textContent = "绑定到当前扇面";
+          bind.title = "将这个工作流绑定到当前扇面";
+          bind.addEventListener("click", () => bindWorkflowToTarget(workflow));
+          card.appendChild(bind);
+        } else {
+          const empty = document.createElement("div");
+          empty.className = "workflow-empty";
+          empty.textContent = "还没有应用，从左侧扫描结果点 + 加入。";
+          card.appendChild(empty);
+        }
+        list.appendChild(card);
+      });
+    }
+
     function workflowKey(name, index) {
       const text = (name || "").trim();
       return (text ? text.slice(0, 2) : `W${index + 1}`).toUpperCase();
@@ -2061,12 +2556,15 @@
       qs("pickerSearch").value = "";
       qs("appPicker").classList.add("open");
       document.querySelector(".preview-wrap").classList.add("picker-open");
+      renderSystemApps();
+      renderWorkflows();
       renderAppPickerList();
       qs("pickerSearch").focus();
     }
 
     function closeAppPicker() {
       state.pickerTarget = null;
+      closeWorkflowChoice();
       qs("appPicker").classList.remove("open");
       document.querySelector(".preview-wrap").classList.remove("picker-open");
     }
@@ -2152,9 +2650,10 @@
           title.textContent = app.category || "未分类";
           list.appendChild(title);
         }
-        const button = document.createElement("button");
+        const button = document.createElement("div");
         button.className = "picker-app";
-        button.type = "button";
+        button.setAttribute("role", "button");
+        button.tabIndex = 0;
         const icon = document.createElement("span");
         icon.className = `app-icon ${app.iconUrl ? "has-real-icon" : ""}`;
         icon.title = app.icon || "待接入真实图标";
@@ -2168,11 +2667,26 @@
         text.innerHTML = `<span class="name"></span><span class="meta"></span>`;
         text.querySelector(".name").textContent = app.name;
         text.querySelector(".meta").textContent = app.path;
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = app.category;
-        button.append(icon, text, tag);
+        text.querySelector(".meta").title = app.path || "未设置路径";
+        const addToWorkflow = document.createElement("button");
+        addToWorkflow.className = "workflow-add-app";
+        addToWorkflow.type = "button";
+        addToWorkflow.textContent = "+";
+        addToWorkflow.title = "添加到工作流";
+        addToWorkflow.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          addAppToWorkflow(app);
+        });
+        button.append(icon, text, addToWorkflow);
         button.addEventListener("click", () => {
+          setTargetAction(state.pickerTarget, app);
+          closeAppPicker();
+          render();
+        });
+        button.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
           setTargetAction(state.pickerTarget, app);
           closeAppPicker();
           render();
@@ -2183,7 +2697,11 @@
 
     function renderSystemApps() {
       const grid = qs("systemAppGrid");
+      const collapsed = !!state.pickerSystemCollapsed;
+      qs("toggleSystemApps").textContent = collapsed ? "展开" : "收起";
+      grid.style.display = collapsed ? "none" : "grid";
       grid.innerHTML = "";
+      if (collapsed) return;
       systemApps.forEach((app) => {
         const button = document.createElement("button");
         button.className = "system-app-btn";
@@ -2215,7 +2733,17 @@
       Object.assign(state, config, {
         scannedApps: state.scannedApps,
         pickerTarget: null,
-        pickerCategory: "全部"
+        pickerCategory: "全部",
+        pickerSystemCollapsed: state.pickerSystemCollapsed,
+        pickerWorkflowsCollapsed: state.pickerWorkflowsCollapsed
+      });
+      if (!Array.isArray(state.workflows)) state.workflows = [];
+      state.workflows.forEach((workflow, index) => {
+        if (!workflow.id) workflow.id = `wf-${Date.now()}-${index + 1}`;
+        if (!Array.isArray(workflow.actions)) workflow.actions = [];
+        if (!workflow.name) workflow.name = `工作流${index + 1}`;
+        if (!workflow.key) workflow.key = workflow.name.slice(0, 2).toUpperCase() || `WF${index + 1}`;
+        if (!Number.isFinite(Number(workflow.delay))) workflow.delay = 800;
       });
       if (!["hold", "click"].includes(state.triggerMode)) state.triggerMode = "hold";
     }
@@ -2246,9 +2774,15 @@
       }).join(" / ");
     }
 
+    function renderShortcutStatusCollapse() {
+      qs("shortcutStatusField").classList.toggle("collapsed", state.shortcutStatusCollapsed);
+      qs("shortcutStatusToggle").textContent = state.shortcutStatusCollapsed ? "\u5c55\u5f00" : "\u6536\u8d77";
+    }
+
     async function renderShortcutStatus(status) {
       const next = status || await window.radialDock?.shortcutStatus?.();
       qs("shortcutStatus").textContent = formatShortcutStatus(next);
+      renderShortcutStatusCollapse();
     }
 
     async function chooseCustomAppFile() {
@@ -2311,6 +2845,7 @@
       qs("opieTab").classList.toggle("active", state.mode === "opie");
       qs("csTab").classList.toggle("active", state.mode === "cs");
       qs("language").value = state.language;
+      renderShortcutStatusCollapse();
       qs("theme").value = state.theme;
       if (state.scannedApps.length) {
         qs("scanStatus").textContent = `已扫描 ${state.scannedApps.length} 个`;
@@ -2331,6 +2866,9 @@
       qs("maxPerPage").value = state.maxPerPage;
       qs("innerSliceLimit").value = state.cs.innerLimit;
       qs("outerSliceLimit").value = state.cs.outerLimit;
+      if (document.activeElement !== qs("currentRingName")) {
+        qs("currentRingName").value = displayMenuName(state.rings[state.selectedRing]?.name);
+      }
       if (document.activeElement !== qs("currentWorkflowName")) {
         qs("currentWorkflowName").value = state.cs.categories[state.cs.selected]?.name || "未设定";
       }
@@ -2401,9 +2939,22 @@
       enablePickerDrag();
       qs("pickerSearch").addEventListener("input", renderAppPickerList);
       renderSystemApps();
+      renderWorkflows();
       loadSystemApps();
       qs("browseCustomApp").addEventListener("click", chooseCustomAppFile);
       qs("pickerScanAppsBtn").addEventListener("click", scanAppsFromPicker);
+      qs("toggleSystemApps").addEventListener("click", () => {
+        state.pickerSystemCollapsed = !state.pickerSystemCollapsed;
+        renderSystemApps();
+      });
+      qs("toggleWorkflows").addEventListener("click", () => {
+        state.pickerWorkflowsCollapsed = !state.pickerWorkflowsCollapsed;
+        renderWorkflows();
+      });
+      qs("createWorkflowBtn").addEventListener("click", () => {
+        createWorkflow();
+        saveConfig();
+      });
       qs("customFile").addEventListener("change", e => applyCustomFile(e.target.files?.[0]));
       qs("language").addEventListener("change", e => { state.language = e.target.value; render(); });
       qs("theme").addEventListener("change", e => { state.theme = e.target.value; render(); });
@@ -2420,6 +2971,20 @@
       qs("showItemNames").addEventListener("change", e => { state.showItemNames = e.target.checked; render(); });
       qs("enablePages").addEventListener("change", e => { state.enablePages = e.target.checked; state.page = 0; render(); });
       qs("maxPerPage").addEventListener("input", e => { state.maxPerPage = Math.max(4, Math.min(10, Number(e.target.value || 8))); state.page = 0; render(); });
+      qs("currentRingName").addEventListener("input", e => {
+        const ring = state.rings[state.selectedRing];
+        if (!ring) return;
+        ring.name = displayMenuName(e.target.value);
+        render();
+      });
+      qs("currentRingName").addEventListener("blur", () => {
+        const ring = state.rings[state.selectedRing];
+        if (!ring) return;
+        ring.name = displayMenuName(ring.name);
+        qs("currentRingName").value = ring.name;
+        render();
+        saveConfig();
+      });
       qs("currentWorkflowName").addEventListener("input", e => {
         const category = ensureCsCategory(state.cs.selected, e.target.value.trim() || "未命名");
         category.name = e.target.value.trim() || "未命名";
@@ -2432,6 +2997,10 @@
       qs("scanAppsBtn").addEventListener("click", scanFrequentApps);
       qs("saveConfigBtn").addEventListener("click", saveConfig);
       qs("testLauncherBtn").addEventListener("click", () => window.radialDock?.testLauncher?.());
+      qs("shortcutStatusToggle").addEventListener("click", () => {
+        state.shortcutStatusCollapsed = !state.shortcutStatusCollapsed;
+        renderShortcutStatusCollapse();
+      });
       window.radialDock?.onShortcutStatus?.(renderShortcutStatus);
       qs("addRingBtn").addEventListener("click", () => {
         const n = state.rings.length + 1;

@@ -1,15 +1,56 @@
 {
   "name": "radialdock-desktop",
   "version": "0.1.0",
+  "productName": "RadialDock",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
     "dev": "electron .",
     "self-test": "electron . --self-test",
-    "status": "node scripts/status.js"
+    "status": "node scripts/status.js",
+    "dist": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
-    "electron": "^37.2.3"
+    "electron": "^37.2.3",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.radialdock.desktop",
+    "productName": "RadialDock",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "scripts/**/*",
+      "package.json",
+      "使用教程.html",
+      "!self-test-trace.log",
+      "!**/*.log"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "RadialDock"
+    }
   }
 }

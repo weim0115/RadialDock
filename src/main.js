@@ -47,6 +47,7 @@ function defaultConfig() {
     enablePages: true,
     maxPerPage: 8,
     radius: 230,
+    workflows: [],
     rings: [
       {
         name: "\u5de5\u4f5c Ring",
@@ -530,8 +531,38 @@ function startViaShell(filePath) {
   return spawnDetached("cmd.exe", ["/d", "/s", "/c", "start", "\"\"", escaped], { windowsHide: true });
 }
 
+function actionToAppInfo(action) {
+  if (!Array.isArray(action)) return action;
+  return {
+    key: action[0] || "",
+    name: action[1] || "",
+    type: action[2] || "APP",
+    path: action[3] || "",
+    category: action[4] || "",
+    icon: action[5] || "",
+    iconUrl: action[6] || ""
+  };
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function launchPath(appInfo) {
   const item = typeof appInfo === "object" && appInfo ? appInfo : { path: appInfo };
+  if (item.type === "WORKFLOW") {
+    const workflow = readConfig()?.workflows?.find((entry) => entry.id === item.path);
+    if (!workflow) return { ok: false, error: "workflow not found" };
+    const actions = Array.isArray(workflow.actions) ? workflow.actions : [];
+    const delay = Math.max(0, Math.min(10000, Number(workflow.delay || 800)));
+    if (launcherWindow && !launcherWindow.isDestroyed()) launcherWindow.hide();
+    for (const action of actions) {
+      const result = await launchPath(actionToAppInfo(action));
+      if (result?.ok === false && workflow.stopOnFailure) return result;
+      if (delay) await wait(delay);
+    }
+    return { ok: true };
+  }
   const filePath = String(item.targetPath || item.path || "").trim();
   if (!filePath) return { ok: false, error: "missing path" };
   const isProtocol = /^[a-z][a-z0-9+.-]*:/i.test(filePath) && !/^[a-z]:\\/i.test(filePath);

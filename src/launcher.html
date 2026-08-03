@@ -273,6 +273,18 @@
     function actionData(item) {
       if (!item) return { key: "", name: "\u672a\u8bbe\u5b9a", type: "", path: "", iconUrl: "" };
       if (!Array.isArray(item)) return { ...item, name: displayName(item.name) };
+      if (item[2] === "WORKFLOW") {
+        const workflow = lastPayload?.config?.workflows?.find((entry) => entry.id === item[3]);
+        return {
+          key: workflow?.key || item[0] || "WF",
+          name: displayName(workflow?.name || item[1] || "\u5de5\u4f5c\u6d41"),
+          type: "WORKFLOW",
+          path: item[3] || "",
+          category: "\u5de5\u4f5c\u6d41",
+          icon: item[5] || "",
+          iconUrl: item[6] || ""
+        };
+      }
       return {
         key: item[0] || "",
         name: displayName(item[1]),
