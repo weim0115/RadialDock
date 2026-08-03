@@ -366,7 +366,7 @@ function mouseShortcutItems(config) {
   };
   const hubMouse = normalizeMouseShortcut(config?.globalHotkey);
   const dualMouse = normalizeMouseShortcut(config?.cs?.hotkey);
-  if (hubMouse) addItem({ shortcut: hubMouse, mode: "opie", label: "\u603b\u754c\u9762" });
+  if (hubMouse) addItem({ shortcut: hubMouse, mode: "settings", label: "\u603b\u754c\u9762" });
   if (dualMouse) addItem({ shortcut: dualMouse, mode: "cs", label: "\u53cc\u73af\u83dc\u5355" });
   if (Array.isArray(config?.rings)) {
     config.rings.forEach((ring, index) => {
@@ -442,7 +442,8 @@ function handleMouseShortcut(shortcut) {
   const target = mouseShortcutTargets.find((item) => item.shortcut === shortcut);
   if (!target) return;
   lastMouseShortcutAt = now;
-  showLauncher(target);
+  if (target.mode === "settings") showSettingsWindow();
+  else showLauncher(target);
 }
 
 function registerShortcuts() {
@@ -465,10 +466,10 @@ function registerShortcuts() {
     : [];
 
   const candidates = [
-    { accelerator: hubHotkey, mode: "opie", label: "\u603b\u754c\u9762" },
+    { accelerator: hubHotkey, mode: "settings", label: "\u603b\u754c\u9762" },
     ...ringShortcuts,
-    { accelerator: "Control+Alt+Space", mode: "opie", label: "\u603b\u754c\u9762\u5907\u7528" },
-    { accelerator: "F8", mode: "opie", label: "\u603b\u754c\u9762\u6d4b\u8bd5" },
+    { accelerator: "Control+Alt+Space", mode: "settings", label: "\u603b\u754c\u9762\u5907\u7528" },
+    { accelerator: "F8", mode: "settings", label: "\u603b\u754c\u9762\u6d4b\u8bd5" },
     { accelerator: dualHotkey, mode: "cs", label: "\u53cc\u73af\u83dc\u5355" },
     { accelerator: "F9", mode: "cs", label: "\u53cc\u73af\u6d4b\u8bd5" },
     { accelerator: "Control+Shift+Space", mode: "cs", label: "\u53cc\u73af\u5907\u7528" }
@@ -485,9 +486,16 @@ function registerShortcuts() {
 
   const seen = new Set();
   for (const item of candidates) {
-    if (!item.accelerator || seen.has(item.accelerator)) continue;
+    if (!item.accelerator) continue;
+    if (seen.has(item.accelerator)) {
+      shortcutStatus.push({ ...item, registered: false, reason: "duplicate-shortcut" });
+      continue;
+    }
     seen.add(item.accelerator);
-    const ok = globalShortcut.register(item.accelerator, () => showLauncher(item));
+    const ok = globalShortcut.register(item.accelerator, () => {
+      if (item.mode === "settings") showSettingsWindow();
+      else showLauncher(item);
+    });
     shortcutStatus.push({ ...item, registered: ok || globalShortcut.isRegistered(item.accelerator) });
   }
 
@@ -546,6 +554,14 @@ function actionToAppInfo(action) {
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function showSettingsWindow() {
+  if (launcherWindow && !launcherWindow.isDestroyed()) launcherWindow.hide();
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
 }
 
 async function launchPath(appInfo) {
@@ -806,7 +822,7 @@ async function runSelfTest() {
       window.radialDock.shortcutStatus = async () => [];
       input.click();
       document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 }));
-      const rejectsLeft = input.value.includes("左键") || input.value.includes("右键");
+      const rejectsLeft = input.value.includes("\u5de6\u952e") || input.value.includes("\u53f3\u952e");
       document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 1 }));
       setTimeout(() => {
         const capturesMiddle = input.value === "Mouse Middle";
@@ -1109,3 +1125,4 @@ app.on("will-quit", () => {
 app.on("window-all-closed", () => {
   if (quitting && process.platform !== "darwin") app.quit();
 });
+

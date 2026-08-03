@@ -2769,7 +2769,9 @@
     function formatShortcutStatus(status) {
       if (!Array.isArray(status) || !status.length) return "未检测到注册状态";
       return status.map((item) => {
-        const reason = item.reason === "mouse-hook-failed" ? "鼠标监听失败" : "注册失败";
+        const reason = item.reason === "mouse-hook-failed" ? "\u9f20\u6807\u76d1\u542c\u5931\u8d25"
+          : item.reason === "duplicate-shortcut" ? "\u5feb\u6377\u952e\u51b2\u7a81"
+            : "\u6ce8\u518c\u5931\u8d25";
         return `${item.label} ${item.accelerator || "未设置"}: ${item.registered ? "已注册" : reason}`;
       }).join(" / ");
     }
